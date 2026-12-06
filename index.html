@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex,nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Pond Bot">
+<meta name="theme-color" content="#f4f5f7">
+<title>Pond Bot</title>
+<style>
+/* Light redesign (user, 2026-12-06): "clean & light", balance + today's profit first, everything on one page. */
+:root {
+  --bg: #f4f5f7; --card: #ffffff; --line: #e8eaee; --soft: #f1f3f6;
+  --ink: #0e1116; --ink2: #4a5261; --ink3: #8a92a1;
+  --green: #12a150; --green-bg: #e7f7ee; --red: #d92d2d; --red-bg: #fdecec;
+  --amber: #a15c00; --amber-bg: #fff4dd; --blue: #1f5eff; --blue-bg: #eaf0ff;
+  --sans: -apple-system, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --r: 20px;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/22px var(--sans); -webkit-font-smoothing: antialiased }
+button { font: inherit; color: inherit }
+.num { font-variant-numeric: tabular-nums }
+.pos { color: var(--green) } .neg { color: var(--red) } .mut { color: var(--ink3) } .amb { color: var(--amber) }
+
+.wrap { max-width: 560px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 40px) }
+
+/* top bar */
+.bar { display: flex; align-items: center; gap: 10px; margin-bottom: 14px }
+.brand { font: 700 20px/1 var(--sans); letter-spacing: -.02em }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 99px; font: 600 13px/1 var(--sans);
+  background: var(--soft); color: var(--ink2) }
+.pill i { width: 8px; height: 8px; border-radius: 50%; background: var(--ink3) }
+.pill.ok { background: var(--green-bg); color: var(--green) } .pill.ok i { background: var(--green) }
+.pill.warn { background: var(--amber-bg); color: var(--amber) } .pill.warn i { background: var(--amber) }
+.pill.bad { background: var(--red-bg); color: var(--red) } .pill.bad i { background: var(--red) }
+.grow { flex: 1 }
+.pause { border: 0; background: var(--card); box-shadow: 0 1px 2px rgba(14,17,22,.08), 0 0 0 1px var(--line);
+  padding: 9px 14px; border-radius: 12px; font-weight: 600; font-size: 14px }
+.pause.resume { background: var(--ink); color: #fff; box-shadow: none }
+.offline-on .pause { opacity: .4; pointer-events: none }
+
+/* hero */
+.hero { background: var(--card); border-radius: 24px; padding: 22px 20px 18px; box-shadow: 0 1px 2px rgba(14,17,22,.05) }
+.hero .lbl { color: var(--ink3); font-size: 14px }
+.balance { font: 700 40px/1.1 var(--sans); letter-spacing: -.03em; margin: 6px 0 2px }
+.balance small { font-size: 20px; font-weight: 600; color: var(--ink3); margin-left: 4px; letter-spacing: 0 }
+.age { color: var(--ink3); font-size: 13px }
+.today { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding: 14px; border-radius: 16px; background: var(--soft) }
+.today .big { font: 700 24px/1 var(--sans); letter-spacing: -.02em }
+.today .sub { font-size: 13px; color: var(--ink2); margin-top: 4px }
+.today .units { margin-left: auto; text-align: right; font-weight: 600 }
+.today.pos-bg { background: var(--green-bg) } .today.neg-bg { background: var(--red-bg) }
+.chips { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap }
+.chip { font-size: 13px; color: var(--ink2); background: var(--soft); padding: 6px 10px; border-radius: 10px }
+.chip b { color: var(--ink); font-weight: 600 }
+
+/* alerts */
+.alert { margin-top: 12px; background: var(--amber-bg); color: var(--amber); border-radius: 16px; padding: 12px 14px; font-size: 14px; line-height: 19px }
+.alert.bad { background: var(--red-bg); color: var(--red) }
+
+/* sections */
+h2 { font: 700 18px/1 var(--sans); letter-spacing: -.01em; margin: 26px 4px 10px; display: flex; align-items: baseline; gap: 8px }
+h2 .count { color: var(--ink3); font-weight: 500; font-size: 15px }
+h2 a { margin-left: auto; font: 600 14px var(--sans); color: var(--blue); text-decoration: none }
+.card { background: var(--card); border-radius: var(--r); box-shadow: 0 1px 2px rgba(14,17,22,.05); overflow: hidden }
+.row { display: flex; gap: 12px; align-items: center; padding: 14px 16px; border-top: 1px solid var(--line) }
+.row:first-child { border-top: 0 }
+.row.tap { cursor: pointer }
+.ico { width: 38px; height: 38px; border-radius: 12px; background: var(--soft); display: grid; place-items: center; flex: none; font-size: 18px }
+.main { flex: 1; min-width: 0 }
+.t1 { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.t2 { color: var(--ink2); font-size: 14px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.side { text-align: right; flex: none }
+.side .v { font-weight: 600 }
+.side .s { font-size: 13px; margin-top: 2px }
+.tag { display: inline-block; font: 700 10px/1 var(--sans); letter-spacing: .04em; padding: 3px 6px; border-radius: 6px; vertical-align: 2px; margin-left: 6px;
+  background: var(--blue-bg); color: var(--blue) }
+.tag.top { background: var(--amber-bg); color: var(--amber) }
+.badge { display: inline-block; font-size: 12px; font-weight: 600; padding: 4px 8px; border-radius: 8px; background: var(--soft); color: var(--ink2) }
+.badge.green { background: var(--green-bg); color: var(--green) } .badge.red { background: var(--red-bg); color: var(--red) }
+.badge.amber { background: var(--amber-bg); color: var(--amber) } .badge.teal { background: var(--blue-bg); color: var(--blue) }
+.more { display: none; padding: 0 16px 14px 66px; font-size: 14px; color: var(--ink2) }
+.more div { margin: 4px 0 }
+.more b { color: var(--ink3); font-weight: 500; display: inline-block; width: 70px }
+.open + .more { display: block }
+.skip { margin-top: 10px; width: 100%; border: 0; padding: 12px; border-radius: 12px; background: var(--red-bg); color: var(--red); font-weight: 600 }
+.skip[disabled] { opacity: .5 }
+.empty { padding: 20px 16px; color: var(--ink3); text-align: center; font-size: 15px }
+
+/* now */
+.now { display: flex; gap: 12px; align-items: center; padding: 16px }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ink3); flex: none }
+.dot.on { background: var(--green); box-shadow: 0 0 0 4px var(--green-bg) }
+.dot.busy { background: var(--blue); box-shadow: 0 0 0 4px var(--blue-bg) }
+.dot.warn { background: var(--amber); box-shadow: 0 0 0 4px var(--amber-bg) }
+.steps { display: flex; gap: 4px; margin-top: 8px }
+.steps span { flex: 1; height: 4px; border-radius: 2px; background: var(--line) }
+.steps .d { background: var(--green) } .steps .h { background: var(--blue) }
+
+/* stats */
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px }
+.stat { background: var(--card); border-radius: 16px; padding: 14px 16px; box-shadow: 0 1px 2px rgba(14,17,22,.05) }
+.stat .k { color: var(--ink3); font-size: 13px }
+.stat .v { font: 700 22px/1.2 var(--sans); letter-spacing: -.02em; margin-top: 4px }
+
+/* health + log */
+.health { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 14px 16px; font-size: 14px; color: var(--ink2) }
+.health span { display: inline-flex; align-items: center; gap: 6px }
+.health i { width: 8px; height: 8px; border-radius: 50%; background: var(--ink3) }
+.health i.green { background: var(--green) } .health i.amber { background: var(--amber) } .health i.red { background: var(--red) }
+details { margin-top: 10px }
+summary { list-style: none; cursor: pointer; padding: 14px 16px; font-weight: 600; display: flex }
+summary::-webkit-details-marker { display: none }
+summary::after { content: "Show"; margin-left: auto; color: var(--blue); font-weight: 600; font-size: 14px }
+details[open] summary::after { content: "Hide" }
+.log .row { padding: 10px 16px }
+.log .t1 { font-weight: 500; font-size: 15px }
+
+/* sheet + toast */
+.sheet-wrap { position: fixed; inset: 0; z-index: 20; background: rgba(14,17,22,.35); display: none; align-items: flex-end; justify-content: center }
+.sheet-wrap.on { display: flex }
+.sheet { width: 100%; max-width: 560px; background: var(--card); border-radius: 24px 24px 0 0; padding: 22px 18px calc(env(safe-area-inset-bottom) + 18px) }
+.sheet h3 { margin: 0 0 6px; font: 700 20px/26px var(--sans) }
+.sheet p { margin: 0 0 18px; color: var(--ink2) }
+.sheet .yes { width: 100%; padding: 15px; border-radius: 14px; border: 0; background: var(--ink); color: #fff; font-weight: 600; font-size: 17px }
+.sheet .no { width: 100%; padding: 15px; margin-top: 8px; border-radius: 14px; border: 0; background: var(--soft); font-weight: 600; font-size: 17px }
+.toast { position: fixed; left: 16px; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 16px); z-index: 30; max-width: 528px; margin: 0 auto;
+  background: var(--ink); color: #fff; border-radius: 14px; padding: 13px 16px; font-size: 15px; display: none }
+.toast.on { display: block }
+.stale { display: none; margin-top: 12px; background: var(--red-bg); color: var(--red); border-radius: 16px; padding: 12px 14px; font-size: 14px }
+.stale.on { display: block }
+body.viewonly .pause, body.viewonly .skip { display: none; }
+.share-btn { border: 0; padding: 8px 12px; border-radius: 10px; background: var(--blue-bg, #e8efff); color: var(--blue, #1f5eff); font-weight: 600 }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="bar">
+    <span class="brand">Pond Bot</span>
+    <span id="mode" class="pill"><i></i><span>…</span></span>
+    <span class="grow"></span>
+    <button id="pause" class="pause" type="button">Pause</button>
+  </div>
+
+  <section class="hero">
+    <div class="lbl">MelBet balance</div>
+    <div class="balance num" id="balance">—</div>
+    <div class="age" id="balance-age"></div>
+    <div class="today" id="today">
+      <div><div class="lbl" style="font-size:13px;color:var(--ink2)">Today</div><div class="big num" id="today-thb">—</div>
+        <div class="sub" id="today-sub">results load in a moment</div></div>
+      <div class="units num" id="today-u"></div>
+    </div>
+    <div class="chips" id="chips"></div>
+  </section>
+  <div class="stale" id="stale"></div>
+  <div id="alerts"></div>
+
+  <h2>Right now</h2>
+  <div class="card" id="now"></div>
+
+  <h2>Coming up <span class="count" id="up-count"></span></h2>
+  <div class="card" id="cards"></div>
+
+  <h2>Recent bets </h2>
+  <div class="card" id="bets"></div>
+
+  <h2>All time</h2>
+  <div class="stats" id="stats"></div>
+
+  <h2>System</h2>
+  <div class="card"><div class="health" id="health"></div>
+    <div class="health" id="window" style="border-top:1px solid var(--line)"></div></div>
+  <details class="card log"><summary>Activity log</summary><div id="log"></div></details>
+
+  <div id="share-wrap" hidden>
+    <h2>Share</h2>
+    <div class="card" id="share"></div>
+  </div>
+</div>
+
+<div class="sheet-wrap" id="sheet"><div class="sheet">
+  <h3 id="sheet-title"></h3><p id="sheet-text"></p>
+  <button class="yes" id="sheet-yes" type="button">Yes</button>
+  <button class="no" id="sheet-no" type="button">Cancel</button>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+// Cloud copy (GitHub Pages): no Mac here. /api/state and /api/results come from the newest encrypted upload,
+// decrypted in this browser with the key after # in the link (never sent anywhere).
+(() => {
+  const GIST = "681ca576bf7762ea56b0f0888416b87d", USER = "pondcode", FILE = "pond.json", STALE = 360, PULL = 60;
+  const k = new URLSearchParams(location.hash.slice(1)).get("k") || "";
+  let snap = null, pulledAt = 0, pulling = null;
+  const b64 = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), c => c.charCodeAt(0));
+  async function text() {
+    try {
+      const r = await realFetch(`https://api.github.com/gists/${GIST}`, {cache: "no-store"});
+      if (r.ok) { const f = (await r.json()).files[FILE]; if (f && !f.truncated) return f.content; }
+    } catch (e) {}
+    const r = await realFetch(`https://gist.githubusercontent.com/${USER}/${GIST}/raw/${FILE}?t=${Date.now()}`, {cache: "no-store"});
+    if (!r.ok) throw new Error(r.status);
+    return r.text();
+  }
+  async function pull() {
+    const box = JSON.parse(await text());
+    const key = await crypto.subtle.importKey("raw", b64(k), "AES-GCM", false, ["decrypt"]);
+    const plain = await crypto.subtle.decrypt({name: "AES-GCM", iv: b64(box.iv), additionalData: new TextEncoder().encode("pond-v1")}, key, b64(box.ct));
+    snap = JSON.parse(new TextDecoder().decode(plain)); pulledAt = Date.now();
+  }
+  const realFetch = window.fetch.bind(window);
+  window.fetch = async (url, opts) => {
+    if (url !== "/api/state" && url !== "/api/results") return realFetch(url, opts);
+    if (!snap || Date.now() - pulledAt > PULL * 1000) {
+      pulling = pulling || pull().catch(() => {}).finally(() => { pulling = null; });
+      await pulling;
+    }
+    if (!snap) throw new Error(k ? "no data" : "no key");
+    if (url === "/api/results") return new Response(JSON.stringify(snap.results || null));
+    if (Date.now() / 1000 - snap.uploaded > STALE) { data = snap.state; throw new Error("stale"); }  // page: "offline, last update …"
+    return new Response(JSON.stringify(snap.state));
+  };
+})();
+</script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const BADGE = {teal: "teal", green: "green", red: "red", amber: "amber"};
+const fmtClock = (ts, sec) => ts == null ? "--:--" : new Date(ts * 1000).toLocaleTimeString("en-GB",
+  {timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit", second: sec ? "2-digit" : undefined, hour12: false});
+const span = s => { s = Math.floor(Math.abs(s)); return s >= 3600 ? `${Math.floor(s / 3600)}h ${String(Math.floor(s % 3600 / 60)).padStart(2, "0")}m` : s >= 60 ? `${Math.floor(s / 60)} min` : `${s}s`; };
+const ago = s => s < 90 ? "just now" : `${span(s)} ago`;
+const odds = o => o == null ? "—" : Number(o).toFixed(2);
+const thb = (v, sign) => v == null ? "—" : `${sign && v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(Math.round(v)).toLocaleString("en-US")} ฿`;
+const units = v => v == null ? "" : `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(2)}u`;
+const SPORT = {eFootball: "⚽", eBasketball: "🏀", eHockey: "🏒", football: "⚽", basketball: "🏀", hockey: "🏒"};
+
+let data = null, results = null, open = new Set(), lastOk = 0;
+
+// The last status this phone received, kept on the phone only (user, 2026-12-05: when the PC is closed, show the
+// most recent status and say the bot is offline). Storage can be unavailable (private mode): then nothing is kept.
+const SAVED = "pond-last-state", SAVED_RESULTS = "pond-last-results";
+let offline = false, savedAt = null;
+function save(d) { try { localStorage.setItem(SAVED, JSON.stringify({at: Date.now(), data: d})); } catch (e) {} }
+function restore() {
+  try { const s = JSON.parse(localStorage.getItem(SAVED) || "null"); if (s && s.data) { data = s.data; savedAt = s.at; } } catch (e) {}
+  try { results = JSON.parse(localStorage.getItem(SAVED_RESULTS) || "null"); } catch (e) {}
+}
+function showOffline(on) {
+  offline = on;
+  document.body.classList.toggle("offline-on", on);
+  const s = $("stale");
+  if (on) {
+    const at = data && data.now != null ? data.now : (savedAt ? savedAt / 1000 : null);
+    s.textContent = at != null ? `Mac offline · showing the last update · last update ${fmtClock(at)} (${ago(Date.now() / 1000 - at)})`
+                               : "Mac offline · showing the last update";
+  }
+  s.classList.toggle("on", on);
+}
+
+function topBar(d) {
+  const m = $("mode"), label = m.querySelector("span");
+  if (offline) { m.className = "pill bad"; label.textContent = "BOT OFFLINE"; }
+  else {
+    const st = d.bot.bot_state;
+    m.className = "pill " + (st === "running" ? "ok" : st === "paused" ? "warn" : "bad");
+    label.textContent = `${d.mode === "live" ? "Live" : "Practice"} · ${st[0].toUpperCase() + st.slice(1)}`;
+  }
+  document.body.classList.toggle("viewonly", d.can_control === false);  // other people's link: no controls
+  const p = $("pause");
+  p.textContent = d.bot.paused ? "Resume" : "Pause";
+  p.className = "pause" + (d.bot.paused ? " resume" : "");
+  if (d.balance != null) {
+    const [whole, cents] = Number(d.balance).toFixed(2).split(".");
+    $("balance").innerHTML = `${Number(whole).toLocaleString("en-US")}<small>.${cents} ฿</small>`;
+    $("balance-age").textContent = `updated ${ago(d.now - d.balance_at)}`;
+  } else { $("balance").textContent = "—"; $("balance-age").textContent = "not read yet · shows after the bot's next look at MelBet"; }
+}
+
+function money() {
+  const t = results && results.today;
+  const box = $("today");
+  if (!results) return;
+  if (!t) {
+    box.className = "today"; $("today-thb").textContent = "0 ฿"; $("today-u").textContent = "";
+    $("today-sub").textContent = "no bets yet today";
+  } else {
+    box.className = "today " + (t.thb > 0 ? "pos-bg" : t.thb < 0 ? "neg-bg" : "");
+    $("today-thb").textContent = thb(t.thb, true);
+    $("today-thb").className = "big num " + (t.thb > 0 ? "pos" : t.thb < 0 ? "neg" : "");
+    $("today-u").innerHTML = `<div class="${t.units >= 0 ? "pos" : "neg"}">${units(t.units)}</div><div class="mut" style="font-size:13px;font-weight:400">ROI ${t.roi ?? 0}%</div>`;
+    $("today-sub").textContent = `${t.n} bets · ${t.w} won · ${t.l} lost${t.pending ? ` · ${t.pending} waiting` : ""}`;
+  }
+  const chips = [];
+  if (data && data.unit) chips.push(`1 unit <b>${Math.round(data.unit).toLocaleString("en-US")} ฿</b>`);
+  if (results.yesterday) chips.push(`Yesterday <b class="${results.yesterday.thb >= 0 ? "pos" : "neg"}">${thb(results.yesterday.thb, true)}</b>`);
+  if (data) chips.push(`Session staked <b>${Math.round(data.totals.staked).toLocaleString("en-US")} ฿</b>`);
+  $("chips").innerHTML = chips.map(c => `<span class="chip">${c}</span>`).join("");
+  const a = results.total;
+  $("stats").innerHTML = a ? [
+    ["Profit", `<span class="${a.thb >= 0 ? "pos" : "neg"}">${thb(a.thb, true)}</span>`],
+    ["Units", `<span class="${a.units >= 0 ? "pos" : "neg"}">${units(a.units)}</span>`],
+    ["ROI", `${a.roi}%`], ["Win rate", `${a.win_rate}%`],
+    ["Bets", `${a.n}`], ["Won · Lost", `${a.w} · ${a.l}`],
+  ].map(([k, v]) => `<div class="stat"><div class="k">${k}</div><div class="v num">${v}</div></div>`).join("") : "";
+}
+
+function nowCard(d) {
+  const n = d.now_block;
+  if (n.working) {
+    const steps = n.steps.map((s, i) => `<span class="${i < n.phase ? "d" : i === n.phase ? "h" : ""}"></span>`).join("");
+    const left = n.kickoff != null ? n.kickoff - d.now : null;
+    return `<div class="now"><span class="dot busy"></span><div class="main"><div class="t1">${esc(n.label)}</div>
+      <div class="t2">${esc(n.match)}${n.market ? " · " + esc(n.market) : ""}${n.odds != null ? ` @ ${n.odds}` : ""}${n.stake != null ? ` · ${n.stake} ฿` : ""}</div>
+      <div class="steps">${steps}</div></div>${left != null ? `<div class="side mut">${left > 0 ? "in " : "+"}${span(left)}</div>` : ""}</div>`;
+  }
+  const cls = d.bot.paused ? "warn" : d.bot.running ? "on" : "";
+  let sub = "";
+  if (n.next) sub = `Next: ${esc(n.next.match)} · ${esc(n.next.card)} · in ${span(n.next.kickoff - d.now)}`;
+  else if (n.last) sub = `Last: ${esc(n.last.outcome)} · ${esc(n.last.match)}`;
+  return `<div class="now"><span class="dot ${cls}"></span><div class="main"><div class="t1">${esc(n.label)}</div>${sub ? `<div class="t2">${sub}</div>` : ""}</div></div>`;
+}
+
+// Already bet, done or no longer bettable: those show under Recent bets, not here.
+const DONE = new Set(["placed", "practice done", "skipped", "skipped by you", "rejected by MelBet", "started", "not on MelBet",
+  "in-play window closed", "too long after kickoff", "first bettable too late", "live call over"]);
+const upcoming = d => d.cards.filter(c => !DONE.has(c.status));
+function cardRows(d) {
+  const cards = upcoming(d);
+  if (!cards.length) return '<div class="empty">No picks waiting right now</div>';
+  return cards.map(c => {
+    const id = "c:" + c.key, left = c.kickoff - d.now;
+    const tag = c.category === "top" ? '<span class="tag top">TOP</span>' : c.category === "live" ? '<span class="tag">LIVE</span>' : "";
+    return `<div class="row tap ${open.has(id) ? "open" : ""}" data-open="${esc(id)}">
+      <div class="ico">${SPORT[c.sport] || "•"}</div>
+      <div class="main"><div class="t1">${esc(c.match)}${tag}</div>
+        <div class="t2">${esc(c.card)}${c.units ? ` · ${esc(c.units)}u` : ""} · min ${odds(c.minimum)}${c.odds != null ? ` · now <b class="${c.ok ? "pos" : "neg"}">${odds(c.odds)}</b>` : ""}</div></div>
+      <div class="side"><div class="v num">${left > 0 ? fmtClock(c.kickoff) : "Live"}</div>
+        <div class="s"><span class="badge ${BADGE[c.colour] || ""}">${esc(c.status)}</span></div></div></div>
+      <div class="more">
+        <div><b>Bet</b>${esc(c.selection || c.card)}${c.stake ? ` · ${thb(c.stake)}` : ""}</div>
+        ${c.alternatives.length ? `<div><b>Or</b>${c.alternatives.map(a => esc(a.selection) + (a.minimum ? ` from ${a.minimum}` : "")).join(" · ")}</div>` : ""}
+        <div><b>MelBet</b>${c.checked ? `${esc(c.offered || "")} ${c.odds != null ? odds(c.odds) : ""} · checked ${ago(d.now - c.checked)}` : "not checked yet"}</div>
+        <div><b>Plan</b>${c.planned ? `bet at ${fmtClock(c.planned, true)}` : "when MelBet has it at the minimum"} · kickoff ${left > 0 ? "in " + span(left) : span(left) + " ago"}</div>
+        <button class="skip" type="button" data-skip="${esc(c.key)}" data-match="${esc(c.match)}" ${c.skipped ? "disabled" : ""}>${c.skipped ? "Skipped" : "Don't bet this one"}</button>
+      </div>`;
+  }).join("");
+}
+
+const RESULT = {won: ["green", "Won"], lost: ["red", "Lost"], half_won: ["green", "Half won"], half_lost: ["red", "Half lost"],
+  push: ["", "Push"], void: ["", "Void"], pending: ["", "Waiting"]};
+const STATUS = {uncertain: ["amber", "Checking"], submitting: ["amber", "Checking"], reserved: ["teal", "Betting"],
+  skipped: ["", "Skipped"], rejected: ["red", "Refused"], not_placed: ["", "Not placed"], practice: ["green", "Practice"]};
+function betRows(d) {
+  // Settled results first-hand from My Bets; this session's journal rows add the ones not settled or not placed.
+  const seen = new Set(), rows = [];
+  for (const b of (results && results.bets) || []) {
+    seen.add(b.key);
+    const [c, w] = RESULT[b.result] || ["", b.result];
+    rows.push({t: b.placed || b.t, html: `<div class="row"><div class="ico">${SPORT[b.sport] || "•"}</div>
+      <div class="main"><div class="t1">${esc(b.match)}${b.top ? '<span class="tag top">TOP</span>' : ""}</div>
+        <div class="t2">${esc(b.market)} @ ${odds(b.odds)} · ${thb(b.stake_thb)}</div></div>
+      <div class="side"><div class="v num ${b.profit_thb > 0 ? "pos" : b.profit_thb < 0 ? "neg" : ""}">${b.profit_thb != null ? thb(b.profit_thb, true) : fmtClock(b.placed || b.t)}</div>
+        <div class="s"><span class="badge ${c}">${esc(w)}</span></div></div></div>`});
+  }
+  for (const b of d.bets) {
+    if (b.status === "placed" && seen.has(b.key)) continue;
+    const [c, w] = b.status === "placed" ? ["", "Placed"] : STATUS[b.status] || ["", b.status];
+    rows.push({t: b.created, html: `<div class="row"><div class="ico">•</div>
+      <div class="main"><div class="t1">${esc(b.match)}${b.top ? '<span class="tag top">TOP</span>' : ""}</div>
+        <div class="t2">${esc(b.market)}${b.odds ? ` @ ${odds(b.odds)}` : ""}${b.stake ? ` · ${thb(b.stake)}` : ""}</div></div>
+      <div class="side"><div class="v num mut">${fmtClock(b.created)}</div><div class="s"><span class="badge ${c}">${esc(w)}</span></div></div></div>`});
+  }
+  rows.sort((a, b) => (b.t || 0) - (a.t || 0));
+  return rows.length ? rows.slice(0, 15).map(r => r.html).join("") : '<div class="empty">No bets yet</div>';
+}
+
+function render() {
+  if (!data) return;
+  const d = data;
+  topBar(d); money();
+  $("alerts").innerHTML = d.alerts.map(a => `<div class="alert">${esc(a)}</div>`).join("");
+  $("now").innerHTML = nowCard(d);
+  $("up-count").textContent = upcoming(d).length || "";
+  $("cards").innerHTML = cardRows(d);
+  $("bets").innerHTML = betRows(d);
+  $("health").innerHTML = d.health.map(h => `<span><i class="${esc(h.colour)}"></i>${esc(h.name[0].toUpperCase() + h.name.slice(1))} · ${esc(h.text)}</span>`).join("");
+  $("window").innerHTML = `<span>Betting hours: ${esc(d.window.label)}</span>`;
+  $("log").innerHTML = d.log.length ? d.log.slice(0, 40).map(e => `<div class="row"><div class="main"><div class="t1">${esc(e.label)}</div>
+      ${e.match || e.what ? `<div class="t2">${esc(e.match)}${e.what ? " · " + esc(e.what) : ""}${e.odds != null ? ` @ ${e.odds}` : ""}</div>` : ""}</div>
+      <div class="side mut num">${fmtClock(e.ts, true)}</div></div>`).join("") : '<div class="empty">No activity yet</div>';
+}
+
+async function load() {
+  try {
+    const r = await fetch("/api/state", {cache: "no-store"});
+    if (!r.ok) throw new Error(r.status);
+    data = await r.json(); lastOk = Date.now(); savedAt = lastOk;
+    save(data);
+    showOffline(false);
+    render();
+  } catch (e) {
+    if (!lastOk || Date.now() - lastOk > 10000) { showOffline(true); render(); }
+  }
+}
+async function loadResults() {
+  try {
+    const r = await fetch("/api/results", {cache: "no-store"});
+    if (!r.ok) return;
+    results = await r.json();
+    try { localStorage.setItem(SAVED_RESULTS, JSON.stringify(results)); } catch (e) {}
+    render();
+  } catch (e) {}
+}
+
+async function post(path, body) {
+  try {
+    const r = await fetch(path, {method: "POST", headers: {"Content-Type": "application/json", "X-Pond": "1"}, body: JSON.stringify(body)});
+    const j = await r.json().catch(() => ({}));
+    toast(j.message || (r.ok ? "Done" : "Not done"));
+  } catch (e) { toast("Can't reach the Mac · nothing changed"); }
+  load();
+}
+let toastTimer;
+function toast(text) { const t = $("toast"); t.textContent = text; t.classList.add("on"); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("on"), 3500); }
+
+let pending = null;
+function confirmSheet(title, text, yes, action) {
+  $("sheet-title").textContent = title; $("sheet-text").textContent = text; $("sheet-yes").textContent = yes;
+  pending = action; $("sheet").classList.add("on");
+}
+$("sheet-no").onclick = () => { pending = null; $("sheet").classList.remove("on"); };
+$("sheet").onclick = e => { if (e.target === $("sheet")) $("sheet-no").onclick(); };
+$("sheet-yes").onclick = () => { const a = pending; pending = null; $("sheet").classList.remove("on"); if (a) a(); };
+
+$("pause").onclick = () => {
+  if (!data || offline) return;
+  const paused = data.bot.paused;
+  confirmSheet(paused ? "Resume the bot?" : "Pause the bot?",
+    paused ? "It goes back to betting in its betting hours." : "It places no new bets until you resume it.",
+    paused ? "Resume" : "Pause", () => post("/api/pause", {paused: !paused}));
+};
+document.addEventListener("click", e => {
+  const skip = e.target.closest("[data-skip]");
+  if (skip) {
+    if (skip.disabled) return;
+    confirmSheet(`Skip ${skip.dataset.match}?`, "The bot won't bet this pick.", "Skip it", () => post("/api/skip", {key: skip.dataset.skip}));
+    return;
+  }
+  const row = e.target.closest("[data-open]");
+  if (row) { const id = row.dataset.open; open.has(id) ? open.delete(id) : open.add(id); row.classList.toggle("open"); }
+});
+
+// Owner only (user, 2026-12-06): the view-only links to send to other people. Never shown on their links.
+let shareLoaded = false;
+async function loadShare() {
+  if (shareLoaded || !data || data.can_control !== true) return;
+  try {
+    const r = await fetch("/api/share", {cache: "no-store"});
+    if (!r.ok) return;
+    const s = await r.json(); shareLoaded = true;
+    const rows = [["Live view-only link", "While your Mac is on · updates every few seconds", s.live_view],
+                  ["Always-on view-only link", "Works with the Mac off · last numbers, updated every 2 min", s.cloud_view]]
+      .filter(r => r[2]);
+    if (!rows.length) return;
+    $("share").innerHTML = rows.map((r, i) => `<div class="row"><div class="main"><div class="t1">${esc(r[0])}</div>
+      <div class="t2">${esc(r[1])}</div></div><button class="share-btn" type="button" data-share="${i}">Share</button></div>`).join("");
+    $("share").onclick = async e => {
+      const b = e.target.closest("[data-share]"); if (!b) return;
+      const url = rows[+b.dataset.share][2];
+      try { if (navigator.share) { await navigator.share({title: "Pond Bot", url}); return; } } catch (err) { return; }
+      try { await navigator.clipboard.writeText(url); toast("Link copied"); } catch (err) { prompt("Copy this link", url); }
+    };
+    $("share-wrap").hidden = false;
+  } catch (e) {}
+}
+setInterval(loadShare, 3000);
+
+restore();
+if (data) render();
+load(); loadResults();
+setInterval(() => { if (!document.hidden) load(); }, 3000);
+setInterval(() => { if (!document.hidden) loadResults(); }, 60000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { load(); loadResults(); } });
+// The page itself stays on the phone too, so it opens while the PC is off (HTTPS only).
+
+</script>
+</body>
+</html>
