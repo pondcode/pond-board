@@ -319,7 +319,7 @@ function money() {
   const parts = [["Regular", sp.regular], ["Top", sp.top], ["Doubles", sp.doubles]].filter(([, b]) => b && (b.n || b.pending));
   $("split").hidden = !parts.length;
   $("split").innerHTML = parts.map(([k, b]) => `<div class="row"><div class="main"><div class="t1">${k}</div>
-      <div class="t2">${b.n} bets · ${b.w} won · ${b.l} lost${b.pending ? ` · ${b.pending} waiting` : ""}</div></div>
+      <div class="t2">${b.n} bet${b.n === 1 ? "" : "s"} · ${b.w} won · ${b.l} lost${b.pending ? ` · ${b.pending} waiting` : ""}</div></div>
       <div class="side"><div class="v num ${b.units >= 0 ? "pos" : "neg"}">${units(b.units)}</div><div class="s mut">ROI ${b.roi ?? 0}%</div></div></div>`).join("");
 }
 
@@ -340,10 +340,10 @@ function nowCard(d) {
 }
 
 // Already bet, done or no longer bettable: those show under Recent bets, not here.
-const DONE = new Set(["placed", "practice done", "skipped", "skipped by you", "rejected by MelBet", "started", "not on MelBet",
+const DONE = new Set(["placed", "practice done", "not placed", "skipped", "skipped by you", "rejected by MelBet", "started", "not on MelBet",
   "in-play window closed", "too long after kickoff", "first bettable too late", "live call over"]);
 const upcoming = d => d.cards.filter(c => !DONE.has(c.status));
-const DOUBLE_DONE = new Set([...DONE, "not placed", "too close to kickoff", "doubles off"]);
+const DOUBLE_DONE = new Set([...DONE, "too close to kickoff", "doubles off"]);
 const upDoubles = d => (d.doubles || []).filter(x => !DOUBLE_DONE.has(x.status));
 // A Jinx double: two legs on one slip, placed when the two MelBet prices multiplied reach "Take it at".
 function doubleRows(d) {
@@ -351,7 +351,8 @@ function doubleRows(d) {
     const id = "d:" + x.key, left = x.kickoff - d.now, ok = x.combined != null && x.combined >= x.take_at;
     return `<div class="row tap ${open.has(id) ? "open" : ""}" data-open="${esc(id)}">
       <div class="ico">🎲</div>
-      <div class="main"><div class="t1">${esc(x.match)}<span class="tag dbl">DOUBLE</span></div>
+      <div class="main"><div class="t1">${esc(x.legs[0].match)}<span class="tag dbl">DOUBLE</span></div>
+        <div class="t2">+ ${esc(x.legs[1].match)}</div>
         <div class="t2">${x.units ? `${esc(x.units)}u · ` : ""}take at ${odds(x.take_at)}${x.combined != null ? ` · now <b class="${ok ? "pos" : "neg"}">${odds(x.combined)}</b>` : ""}</div></div>
       <div class="side"><div class="v num">${left > 0 ? fmtClock(x.kickoff) : "Live"}</div>
         <div class="s"><span class="badge ${BADGE[x.colour] || ""}">${esc(x.status)}</span></div></div></div>
