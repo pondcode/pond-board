@@ -10,7 +10,9 @@
 <meta name="theme-color" content="#f4f5f7">
 <title>Pond Bot</title>
 <style>
-/* Light redesign (user, 2026-12-06): "clean & light", balance + today's profit first, everything on one page. */
+/* Light redesign (user, 2026-12-06): "clean & light", balance + today's profit first.
+   Tabs and a desktop layout (user, 2026-12-08): a sidebar on wide screens, a tab bar on the phone, and the
+   former My Bets page reworked as the Stats tab. */
 :root {
   --bg: #f4f5f7; --card: #ffffff; --line: #e8eaee; --soft: #f1f3f6;
   --ink: #0e1116; --ink2: #4a5261; --ink3: #8a92a1;
@@ -18,33 +20,74 @@
   --amber: #a15c00; --amber-bg: #fff4dd; --blue: #1f5eff; --blue-bg: #eaf0ff;
   --sans: -apple-system, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, monospace;
-  --r: 20px;
+  --r: 20px; --side: 232px; --tabbar: 64px;
+  --shadow: 0 1px 2px rgba(14,17,22,.05);
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent }
 html, body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/22px var(--sans); -webkit-font-smoothing: antialiased }
 button { font: inherit; color: inherit }
 .num { font-variant-numeric: tabular-nums }
 .pos { color: var(--green) } .neg { color: var(--red) } .mut { color: var(--ink3) } .amb { color: var(--amber) }
+[hidden] { display: none !important }
 
-.wrap { max-width: 560px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 40px) }
+/* shell: phone first, sidebar from 1024px */
+.nav { display: none }
+.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 15; display: flex; background: rgba(255,255,255,.94);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--line);
+  padding: 6px 4px calc(env(safe-area-inset-bottom) + 6px) }
+.tabbar button { flex: 1; border: 0; background: none; display: flex; flex-direction: column; align-items: center; gap: 3px;
+  padding: 4px 0; color: var(--ink3); font-size: 11px; font-weight: 600; cursor: pointer }
+.tabbar button.on { color: var(--ink) }
+.tabbar svg, .nav svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+.wrap { max-width: 560px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + var(--tabbar) + 32px) }
+
+@media (min-width: 1024px) {
+  .tabbar { display: none }
+  .nav { display: flex; flex-direction: column; position: fixed; top: 0; bottom: 0; left: 0; width: var(--side); padding: 24px 16px;
+    background: var(--card); border-right: 1px solid var(--line); z-index: 10 }
+  .nav .brand { padding: 0 10px 22px }
+  .nav button { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; background: none; padding: 10px 12px; margin: 2px 0;
+    border-radius: 12px; font-weight: 600; font-size: 15px; color: var(--ink2); cursor: pointer; text-align: left }
+  .nav button:hover { background: var(--soft); color: var(--ink) }
+  .nav button.on { background: var(--soft); color: var(--ink) }
+  .nav button .n { margin-left: auto; font-size: 12px; color: var(--ink3); font-weight: 600 }
+  .nav .foot { margin-top: auto; padding: 14px 12px 0; border-top: 1px solid var(--line); font-size: 13px; color: var(--ink3); line-height: 19px }
+  .wrap { max-width: 1360px; margin: 0 0 0 var(--side); padding: 28px 40px 56px }
+  .bar .brand-m { display: none }
+}
 
 /* top bar */
-.bar { display: flex; align-items: center; gap: 10px; margin-bottom: 14px }
+.bar { display: flex; align-items: center; gap: 10px; margin-bottom: 16px }
 .brand { font: 700 20px/1 var(--sans); letter-spacing: -.02em }
+.title { font: 700 20px/1 var(--sans); letter-spacing: -.02em }
+@media (min-width: 1024px) { .title { font-size: 26px } .bar { margin-bottom: 22px } }
 .pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 99px; font: 600 13px/1 var(--sans);
-  background: var(--soft); color: var(--ink2) }
+  background: var(--soft); color: var(--ink2); white-space: nowrap }
 .pill i { width: 8px; height: 8px; border-radius: 50%; background: var(--ink3) }
 .pill.ok { background: var(--green-bg); color: var(--green) } .pill.ok i { background: var(--green) }
 .pill.warn { background: var(--amber-bg); color: var(--amber) } .pill.warn i { background: var(--amber) }
 .pill.bad { background: var(--red-bg); color: var(--red) } .pill.bad i { background: var(--red) }
 .grow { flex: 1 }
-.pause { border: 0; background: var(--card); box-shadow: 0 1px 2px rgba(14,17,22,.08), 0 0 0 1px var(--line);
+.pause { border: 0; background: var(--card); box-shadow: 0 1px 2px rgba(14,17,22,.08), 0 0 0 1px var(--line); cursor: pointer;
   padding: 9px 14px; border-radius: 12px; font-weight: 600; font-size: 14px }
 .pause.resume { background: var(--ink); color: #fff; box-shadow: none }
 .offline-on .pause { opacity: .4; pointer-events: none }
 
+/* grids */
+.grid { display: grid; gap: 16px; align-items: start }
+.col { display: flex; flex-direction: column; gap: 0; min-width: 0 }
+@media (min-width: 1024px) {
+  .g-over { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) }
+  .g-2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) }
+  .g-3 { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+  .g-wide { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) }
+  .hero-row { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; align-items: stretch }
+}
+.hero-row { margin-bottom: 4px }
+@media (min-width: 1024px) { .hero-row { align-items: start } }
+
 /* hero */
-.hero { background: var(--card); border-radius: 24px; padding: 22px 20px 18px; box-shadow: 0 1px 2px rgba(14,17,22,.05) }
+.hero { background: var(--card); border-radius: 24px; padding: 22px 20px 18px; box-shadow: var(--shadow) }
 .hero .lbl { color: var(--ink3); font-size: 14px }
 .balance { font: 700 40px/1.1 var(--sans); letter-spacing: -.03em; margin: 6px 0 2px }
 .balance small { font-size: 20px; font-weight: 600; color: var(--ink3); margin-left: 4px; letter-spacing: 0 }
@@ -57,6 +100,8 @@ button { font: inherit; color: inherit }
 .chips { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap }
 .chip { font-size: 13px; color: var(--ink2); background: var(--soft); padding: 6px 10px; border-radius: 10px }
 .chip b { color: var(--ink); font-weight: 600 }
+.alltime h2:first-child { margin-top: 0 }
+@media (max-width: 1023px) { .alltime { margin-top: 10px } .alltime h2:first-child { margin-top: 26px } }
 
 /* alerts */
 .alert { margin-top: 12px; background: var(--amber-bg); color: var(--amber); border-radius: 16px; padding: 12px 14px; font-size: 14px; line-height: 19px }
@@ -65,11 +110,13 @@ button { font: inherit; color: inherit }
 /* sections */
 h2 { font: 700 18px/1 var(--sans); letter-spacing: -.01em; margin: 26px 4px 10px; display: flex; align-items: baseline; gap: 8px }
 h2 .count { color: var(--ink3); font-weight: 500; font-size: 15px }
-h2 a { margin-left: auto; font: 600 14px var(--sans); color: var(--blue); text-decoration: none }
-.card { background: var(--card); border-radius: var(--r); box-shadow: 0 1px 2px rgba(14,17,22,.05); overflow: hidden }
+h2 a, h2 .link { margin-left: auto; font: 600 14px var(--sans); color: var(--blue); text-decoration: none; background: none; border: 0; padding: 0; cursor: pointer }
+.card { background: var(--card); border-radius: var(--r); box-shadow: var(--shadow); overflow: hidden }
+.pad { padding: 18px 20px }
 .row { display: flex; gap: 12px; align-items: center; padding: 14px 16px; border-top: 1px solid var(--line) }
 .row:first-child { border-top: 0 }
 .row.tap { cursor: pointer }
+.row.tap:hover { background: #fafbfc }
 .ico { width: 38px; height: 38px; border-radius: 12px; background: var(--soft); display: grid; place-items: center; flex: none; font-size: 18px }
 .main { flex: 1; min-width: 0 }
 .t1 { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
@@ -84,16 +131,18 @@ h2 a { margin-left: auto; font: 600 14px var(--sans); color: var(--blue); text-d
 .split { margin-top: 10px }
 .split .row { padding: 12px 16px }
 .split .row:first-child { border-top: 0 }
-.badge { display: inline-block; font-size: 12px; font-weight: 600; padding: 4px 8px; border-radius: 8px; background: var(--soft); color: var(--ink2) }
+.badge { display: inline-block; font-size: 12px; font-weight: 600; padding: 4px 8px; border-radius: 8px; background: var(--soft); color: var(--ink2); white-space: nowrap }
 .badge.green { background: var(--green-bg); color: var(--green) } .badge.red { background: var(--red-bg); color: var(--red) }
 .badge.amber { background: var(--amber-bg); color: var(--amber) } .badge.teal { background: var(--blue-bg); color: var(--blue) }
 .more { display: none; padding: 0 16px 14px 66px; font-size: 14px; color: var(--ink2) }
 .more div { margin: 4px 0 }
 .more b { color: var(--ink3); font-weight: 500; display: inline-block; width: 70px }
 .open + .more { display: block }
-.skip { margin-top: 10px; width: 100%; border: 0; padding: 12px; border-radius: 12px; background: var(--red-bg); color: var(--red); font-weight: 600 }
+.skip { margin-top: 10px; width: 100%; border: 0; padding: 12px; border-radius: 12px; background: var(--red-bg); color: var(--red); font-weight: 600; cursor: pointer }
+@media (min-width: 1024px) { .skip { width: auto; padding: 9px 16px } }
 .skip[disabled] { opacity: .5 }
 .empty { padding: 20px 16px; color: var(--ink3); text-align: center; font-size: 15px }
+.seeall { display: block; width: 100%; border: 0; border-top: 1px solid var(--line); background: none; padding: 13px; color: var(--blue); font-weight: 600; font-size: 14px; cursor: pointer }
 
 /* now */
 .now { display: flex; gap: 12px; align-items: center; padding: 16px }
@@ -105,88 +154,219 @@ h2 a { margin-left: auto; font: 600 14px var(--sans); color: var(--blue); text-d
 .steps span { flex: 1; height: 4px; border-radius: 2px; background: var(--line) }
 .steps .d { background: var(--green) } .steps .h { background: var(--blue) }
 
-/* stats */
+/* stat tiles */
 .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px }
-.stat { background: var(--card); border-radius: 16px; padding: 14px 16px; box-shadow: 0 1px 2px rgba(14,17,22,.05) }
+@media (min-width: 1024px) { .stats.wide { grid-template-columns: repeat(6, minmax(0, 1fr)) } }
+.stat { background: var(--card); border-radius: 16px; padding: 14px 16px; box-shadow: var(--shadow); min-width: 0 }
 .stat .k { color: var(--ink3); font-size: 13px }
-.stat .v { font: 700 22px/1.2 var(--sans); letter-spacing: -.02em; margin-top: 4px }
+.stat .v { font: 700 22px/1.2 var(--sans); letter-spacing: -.02em; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.stat .s { color: var(--ink3); font-size: 12px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.stat.lead { grid-column: span 2 }
+.stat.lead .v { font-size: 34px; line-height: 1.1 }
+
+/* segmented filter */
+.seg { display: inline-flex; background: var(--soft); border-radius: 12px; padding: 3px; gap: 2px; max-width: 100%; overflow-x: auto; scrollbar-width: none }
+.seg::-webkit-scrollbar { display: none }
+.seg button { border: 0; background: none; padding: 7px 12px; border-radius: 9px; font-size: 14px; font-weight: 600; color: var(--ink2); white-space: nowrap; cursor: pointer }
+.seg button.on { background: var(--card); color: var(--ink); box-shadow: 0 1px 2px rgba(14,17,22,.08) }
+@media (max-width: 700px) { .tools > .seg { display: flex; width: 100% } .tools > .seg button { flex: 1; padding: 7px 4px; font-size: 13px } }
+.tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 14px }
+.search { flex: 1; min-width: 180px; max-width: 320px; border: 0; background: var(--card); box-shadow: 0 0 0 1px var(--line); border-radius: 12px; padding: 9px 12px; font: inherit; font-size: 15px }
+.search:focus { outline: 2px solid var(--blue-bg); box-shadow: 0 0 0 1px var(--blue) }
+
+/* tables */
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums }
+th { text-align: left; color: var(--ink3); font: 500 12px/16px var(--sans); padding: 12px 12px 8px; white-space: nowrap }
+td { padding: 11px 12px; border-top: 1px solid var(--line); vertical-align: middle; font-size: 14px }
+th:first-child, td:first-child { padding-left: 20px } th:last-child, td:last-child { padding-right: 20px }
+th.r, td.r { text-align: right }
+tr.sum td { font-weight: 700 }
+.bt .m1 { font-weight: 600; max-width: 380px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.bt .m2 { color: var(--ink2); font-size: 13px; margin-top: 2px; max-width: 380px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.bt tbody tr:hover { background: #fafbfc }
+.res { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; font-size: 13px; color: var(--ink2) }
+.pip { width: 9px; height: 9px; border-radius: 3px; background: var(--ink3); flex: none }
+.pip.won { background: var(--green) } .pip.lost { background: var(--red) } .pip.pending { background: transparent; box-shadow: inset 0 0 0 1.5px var(--amber) }
+.pl small { display: block; color: var(--ink3); font-size: 12px; font-weight: 400 }
+@media (max-width: 760px) {
+  .bt .c-x { display: none }
+  .bt thead { display: none }
+  td { padding: 11px 8px } th:first-child, td:first-child { padding-left: 14px } th:last-child, td:last-child { padding-right: 14px }
+  .bt .m1, .bt .m2 { max-width: 52vw }
+  .res .rt { display: none }
+}
+
+/* stats tab */
+.chart { width: 100%; height: auto; display: block; overflow: visible }
+.chart text { font: 400 11px var(--mono); fill: var(--ink3) }
+.chart .hair { stroke: var(--line) } .chart .zero { stroke: #cfd4dc }
+.readout { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--ink3); min-height: 18px; margin: -2px 0 8px }
+.readout b { color: var(--ink); font-weight: 600 }
+.ph { display: flex; align-items: baseline; gap: 10px; margin-bottom: 12px }
+.ph h3 { margin: 0; font: 700 16px/20px var(--sans) }
+.ph .note { margin-left: auto; color: var(--ink3); font-size: 13px; white-space: nowrap }
+.ph button.arrow { border: 0; background: var(--soft); border-radius: 8px; width: 28px; height: 28px; cursor: pointer; font-weight: 700; color: var(--ink2) }
+.ph button.arrow[disabled] { opacity: .35; cursor: default }
+.kv { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 14px }
+.kv:first-of-type { border-top: 0 }
+.kv span:first-child { color: var(--ink2) }
+.kv span:last-child { font-weight: 600; text-align: right; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px }
+.cal .dow { color: var(--ink3); font-size: 11px; text-align: center; padding-bottom: 2px }
+.cal .d { height: 46px; border-radius: 8px; background: var(--soft); padding: 5px 6px; font: 400 11px/13px var(--sans); color: var(--ink3);
+  display: flex; flex-direction: column; justify-content: space-between }
+.cal .d.blank { background: transparent }
+.cal .d.today { box-shadow: inset 0 0 0 1.5px var(--blue) }
+.cal .d b { font-weight: 700; color: var(--ink); font-size: 11px }
+.hours { display: grid; grid-template-columns: repeat(24, 1fr); gap: 3px }
+.hours .h { height: 38px; border-radius: 5px; background: var(--soft) }
+.hlabels { display: grid; grid-template-columns: repeat(8, 1fr); margin-top: 6px; color: var(--ink3); font: 400 11px var(--mono) }
+.bars .b { display: grid; grid-template-columns: 44px 1fr 74px; align-items: center; gap: 10px; height: 30px; font-size: 13px }
+.track { position: relative; height: 8px; background: var(--soft); border-radius: 4px; overflow: hidden }
+.track i { position: absolute; top: 0; bottom: 0; border-radius: 4px }
+.track.mid::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: #cfd4dc }
+.meter { margin-top: 14px }
+.meter .top { display: flex; justify-content: space-between; font-size: 14px; color: var(--ink2); margin-bottom: 6px }
+.meter .top span:last-child { color: var(--ink); font-weight: 600 }
+.vs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px }
+.vs div { background: var(--soft); border-radius: 14px; padding: 12px 14px }
+.vs .k { color: var(--ink3); font-size: 13px } .vs .v { font: 700 22px/1.2 var(--sans); margin-top: 4px }
+.tip { position: fixed; pointer-events: none; z-index: 40; background: var(--ink); color: #fff; border-radius: 10px; padding: 8px 10px;
+  font-size: 12px; line-height: 17px; opacity: 0; transition: opacity .12s; max-width: 260px }
+.tip.on { opacity: 1 }
+.foot-note { color: var(--ink3); font-size: 12px; line-height: 18px; margin: 22px 4px 0; max-width: 760px }
 
 /* health + log */
 .health { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 14px 16px; font-size: 14px; color: var(--ink2) }
 .health span { display: inline-flex; align-items: center; gap: 6px }
 .health i { width: 8px; height: 8px; border-radius: 50%; background: var(--ink3) }
 .health i.green { background: var(--green) } .health i.amber { background: var(--amber) } .health i.red { background: var(--red) }
-details { margin-top: 10px }
-summary { list-style: none; cursor: pointer; padding: 14px 16px; font-weight: 600; display: flex }
-summary::-webkit-details-marker { display: none }
-summary::after { content: "Show"; margin-left: auto; color: var(--blue); font-weight: 600; font-size: 14px }
-details[open] summary::after { content: "Hide" }
 .log .row { padding: 10px 16px }
 .log .t1 { font-weight: 500; font-size: 15px }
 
 /* sheet + toast */
-.sheet-wrap { position: fixed; inset: 0; z-index: 20; background: rgba(14,17,22,.35); display: none; align-items: flex-end; justify-content: center }
+.sheet-wrap { position: fixed; inset: 0; z-index: 30; background: rgba(14,17,22,.35); display: none; align-items: flex-end; justify-content: center }
 .sheet-wrap.on { display: flex }
 .sheet { width: 100%; max-width: 560px; background: var(--card); border-radius: 24px 24px 0 0; padding: 22px 18px calc(env(safe-area-inset-bottom) + 18px) }
+@media (min-width: 700px) { .sheet-wrap { align-items: center } .sheet { max-width: 420px; border-radius: 24px; padding: 24px } }
 .sheet h3 { margin: 0 0 6px; font: 700 20px/26px var(--sans) }
 .sheet p { margin: 0 0 18px; color: var(--ink2) }
-.sheet .yes { width: 100%; padding: 15px; border-radius: 14px; border: 0; background: var(--ink); color: #fff; font-weight: 600; font-size: 17px }
-.sheet .no { width: 100%; padding: 15px; margin-top: 8px; border-radius: 14px; border: 0; background: var(--soft); font-weight: 600; font-size: 17px }
-.toast { position: fixed; left: 16px; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 16px); z-index: 30; max-width: 528px; margin: 0 auto;
+.sheet .yes { width: 100%; padding: 15px; border-radius: 14px; border: 0; background: var(--ink); color: #fff; font-weight: 600; font-size: 17px; cursor: pointer }
+.sheet .no { width: 100%; padding: 15px; margin-top: 8px; border-radius: 14px; border: 0; background: var(--soft); font-weight: 600; font-size: 17px; cursor: pointer }
+.toast { position: fixed; left: 16px; right: 16px; bottom: calc(env(safe-area-inset-bottom) + var(--tabbar) + 16px); z-index: 35; max-width: 528px; margin: 0 auto;
   background: var(--ink); color: #fff; border-radius: 14px; padding: 13px 16px; font-size: 15px; display: none }
+@media (min-width: 1024px) { .toast { left: calc(var(--side) + 16px); bottom: 24px } }
 .toast.on { display: block }
-.stale { display: none; margin-top: 12px; background: var(--red-bg); color: var(--red); border-radius: 16px; padding: 12px 14px; font-size: 14px }
+.stale { display: none; margin-bottom: 12px; background: var(--red-bg); color: var(--red); border-radius: 16px; padding: 12px 14px; font-size: 14px }
 .stale.on { display: block }
 body.viewonly .pause, body.viewonly .skip { display: none; }
-.share-btn { border: 0; padding: 8px 12px; border-radius: 10px; background: var(--blue-bg, #e8efff); color: var(--blue, #1f5eff); font-weight: 600 }
+.share-btn { border: 0; padding: 8px 12px; border-radius: 10px; background: var(--blue-bg, #e8efff); color: var(--blue, #1f5eff); font-weight: 600; cursor: pointer }
 </style>
 </head>
 <body>
+<nav class="nav" id="nav">
+  <div class="brand">Pond Bot</div>
+  <div id="nav-items"></div>
+  <div class="foot" id="nav-foot"></div>
+</nav>
+
 <div class="wrap">
   <div class="bar">
-    <span class="brand">Pond Bot</span>
+    <span class="title" id="title">Overview</span>
     <span id="mode" class="pill"><i></i><span>…</span></span>
     <span class="grow"></span>
     <button id="pause" class="pause" type="button">Pause</button>
   </div>
-
-  <section class="hero">
-    <div class="lbl">MelBet balance</div>
-    <div class="balance num" id="balance">—</div>
-    <div class="age" id="balance-age"></div>
-    <div class="today" id="today">
-      <div><div class="lbl" style="font-size:13px;color:var(--ink2)">Today</div><div class="big num" id="today-thb">—</div>
-        <div class="sub" id="today-sub">results load in a moment</div></div>
-      <div class="units num" id="today-u"></div>
-    </div>
-    <div class="chips" id="chips"></div>
-  </section>
   <div class="stale" id="stale"></div>
-  <div id="alerts"></div>
 
-  <h2>Right now</h2>
-  <div class="card" id="now"></div>
+  <!-- Overview -->
+  <section data-tab="overview">
+    <div class="hero-row">
+      <section class="hero">
+        <div class="lbl">MelBet balance</div>
+        <div class="balance num" id="balance">—</div>
+        <div class="age" id="balance-age"></div>
+        <div class="today" id="today">
+          <div><div class="lbl" style="font-size:13px;color:var(--ink2)">Today</div><div class="big num" id="today-thb">—</div>
+            <div class="sub" id="today-sub">results load in a moment</div></div>
+          <div class="units num" id="today-u"></div>
+        </div>
+        <div class="chips" id="chips"></div>
+      </section>
+      <div class="alltime">
+        <h2>All time <button class="link" type="button" data-go="stats">All stats ›</button></h2>
+        <div class="stats" id="stats"></div>
+        <div class="card split" id="split"></div>
+      </div>
+    </div>
+    <div id="alerts"></div>
 
-  <h2>Coming up <span class="count" id="up-count"></span></h2>
-  <div class="card" id="cards"></div>
+    <div class="grid g-over">
+      <div class="col">
+        <h2>Right now</h2>
+        <div class="card" id="now"></div>
+        <h2>Coming up <span class="count" id="up-count"></span> <button class="link" type="button" data-go="picks">All picks ›</button></h2>
+        <div class="card" id="cards"></div>
+      </div>
+      <div class="col">
+        <h2>Recent bets <button class="link" type="button" data-go="bets">All bets ›</button></h2>
+        <div class="card" id="bets"></div>
+      </div>
+    </div>
+  </section>
 
-  <h2>Recent bets </h2>
-  <div class="card" id="bets"></div>
+  <!-- Picks -->
+  <section data-tab="picks" hidden>
+    <div class="grid g-wide">
+      <div class="col">
+        <h2 style="margin-top:0">Coming up <span class="count" id="picks-count"></span></h2>
+        <div class="card" id="picks-all"></div>
+      </div>
+      <div class="col">
+        <h2 style="margin-top:0">Done or closed today <span class="count" id="done-count"></span></h2>
+        <div class="card" id="picks-done"></div>
+      </div>
+    </div>
+  </section>
 
-  <h2>All time</h2>
-  <div class="stats" id="stats"></div>
-  <div class="card split" id="split"></div>
+  <!-- Bets -->
+  <section data-tab="bets" hidden>
+    <div class="tools">
+      <div class="seg" id="bet-filter"></div>
+      <input class="search" id="bet-search" type="search" placeholder="Search" autocomplete="off">
+      <span class="mut" id="bet-count" style="font-size:14px"></span>
+    </div>
+    <div id="attempts"></div>
+    <div class="card" id="bet-table"></div>
+  </section>
 
-  <h2>System</h2>
-  <div class="card"><div class="health" id="health"></div>
-    <div class="health" id="window" style="border-top:1px solid var(--line)"></div></div>
-  <details class="card log"><summary>Activity log</summary><div id="log"></div></details>
+  <!-- Stats -->
+  <section data-tab="stats" hidden>
+    <div class="tools"><div class="seg" id="range"></div><span class="mut" id="stats-age" style="font-size:13px"></span></div>
+    <div id="stats-body"><div class="card empty">Stats load in a moment</div></div>
+  </section>
 
-  <div id="share-wrap" hidden>
-    <h2>Share</h2>
-    <div class="card" id="share"></div>
-  </div>
+  <!-- System -->
+  <section data-tab="system" hidden>
+    <div class="grid g-2">
+      <div class="col">
+        <h2 style="margin-top:0">Services</h2>
+        <div class="card"><div class="health" id="health"></div>
+          <div class="health" id="window" style="border-top:1px solid var(--line)"></div></div>
+        <div id="share-wrap" hidden>
+          <h2>Share</h2>
+          <div class="card" id="share"></div>
+        </div>
+      </div>
+      <div class="col">
+        <h2 style="margin-top:0">Activity log</h2>
+        <div class="card log" id="log"></div>
+      </div>
+    </div>
+  </section>
 </div>
+
+<nav class="tabbar" id="tabbar"></nav>
 
 <div class="sheet-wrap" id="sheet"><div class="sheet">
   <h3 id="sheet-title"></h3><p id="sheet-text"></p>
@@ -194,6 +374,7 @@ body.viewonly .pause, body.viewonly .skip { display: none; }
   <button class="no" id="sheet-no" type="button">Cancel</button>
 </div></div>
 <div class="toast" id="toast"></div>
+<div class="tip" id="tip"></div>
 
 <script>
 // Cloud copy (GitHub Pages): no Mac here. /api/state and /api/results come from the newest encrypted upload,
@@ -220,13 +401,14 @@ body.viewonly .pause, body.viewonly .skip { display: none; }
   }
   const realFetch = window.fetch.bind(window);
   window.fetch = async (url, opts) => {
-    if (url !== "/api/state" && url !== "/api/results") return realFetch(url, opts);
+    if (url !== "/api/state" && url !== "/api/results" && url !== "/api/stats") return realFetch(url, opts);
     if (!snap || Date.now() - pulledAt > PULL * 1000) {
       pulling = pulling || pull().catch(() => {}).finally(() => { pulling = null; });
       await pulling;
     }
     if (!snap) throw new Error(k ? "no data" : "no key");
     if (url === "/api/results") return new Response(JSON.stringify(snap.results || null));
+    if (url === "/api/stats") return new Response(JSON.stringify(snap.stats || null));
     if (Date.now() / 1000 - snap.uploaded > STALE) { data = snap.state; throw new Error("stale"); }  // page: "offline, last update …"
     return new Response(JSON.stringify(snap.state));
   };
@@ -237,6 +419,7 @@ body.viewonly .pause, body.viewonly .skip { display: none; }
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 const BADGE = {teal: "teal", green: "green", red: "red", amber: "amber"};
+const BKK = {timeZone: "Asia/Bangkok"};
 const fmtClock = (ts, sec) => ts == null ? "--:--" : new Date(ts * 1000).toLocaleTimeString("en-GB",
   {timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit", second: sec ? "2-digit" : undefined, hour12: false});
 const span = s => { s = Math.floor(Math.abs(s)); return s >= 3600 ? `${Math.floor(s / 3600)}h ${String(Math.floor(s % 3600 / 60)).padStart(2, "0")}m` : s >= 60 ? `${Math.floor(s / 60)} min` : `${s}s`; };
@@ -244,18 +427,25 @@ const ago = s => s < 90 ? "just now" : `${span(s)} ago`;
 const odds = o => o == null ? "—" : Number(o).toFixed(2);
 const thb = (v, sign) => v == null ? "—" : `${sign && v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(Math.round(v)).toLocaleString("en-US")} ฿`;
 const units = v => v == null ? "" : `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(2)}u`;
+const pct = v => v == null ? "—" : `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(1)}%`;
+const tone = v => v > 0 ? "pos" : v < 0 ? "neg" : "";
+const dayKey = t => new Date(t * 1000).toLocaleDateString("en-CA", BKK);
+const dmon = t => new Date(t * 1000).toLocaleDateString("en-GB", {...BKK, day: "numeric", month: "short"});
+const hourOf = t => Number(new Date(t * 1000).toLocaleString("en-GB", {...BKK, hour: "2-digit", hour12: false})) % 24;
 const SPORT = {eFootball: "⚽", eBasketball: "🏀", eHockey: "🏒", football: "⚽", basketball: "🏀", hockey: "🏒"};
+const SPORT_NAME = {football: "Football", eFootball: "Football", basketball: "Basketball", eBasketball: "Basketball", hockey: "Hockey", eHockey: "Hockey"};
 
-let data = null, results = null, open = new Set(), lastOk = 0;
+let data = null, results = null, stats = null, open = new Set(), lastOk = 0;
 
 // The last status this phone received, kept on the phone only (user, 2026-12-05: when the PC is closed, show the
 // most recent status and say the bot is offline). Storage can be unavailable (private mode): then nothing is kept.
-const SAVED = "pond-last-state", SAVED_RESULTS = "pond-last-results";
+const SAVED = "pond-last-state", SAVED_RESULTS = "pond-last-results", SAVED_STATS = "pond-last-stats";
 let offline = false, savedAt = null;
 function save(d) { try { localStorage.setItem(SAVED, JSON.stringify({at: Date.now(), data: d})); } catch (e) {} }
 function restore() {
   try { const s = JSON.parse(localStorage.getItem(SAVED) || "null"); if (s && s.data) { data = s.data; savedAt = s.at; } } catch (e) {}
   try { results = JSON.parse(localStorage.getItem(SAVED_RESULTS) || "null"); } catch (e) {}
+  try { stats = JSON.parse(localStorage.getItem(SAVED_STATS) || "null"); } catch (e) {}
 }
 function showOffline(on) {
   offline = on;
@@ -269,6 +459,39 @@ function showOffline(on) {
   s.classList.toggle("on", on);
 }
 
+// ------------------------------------------------------------------ tabs
+// The tab is kept in ?tab= (never the #: the always-on copy keeps its key there).
+const ICON = {
+  overview: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  picks: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  bets: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9.5 8h5M9.5 12h5"/>',
+  stats: '<path d="M3 20h18"/><path d="M6 16v-4M11 16V7M16 16v-6M21 16V4"/>',
+  system: '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
+};
+const TABS = [["overview", "Overview"], ["picks", "Picks"], ["bets", "Bets"], ["stats", "Stats"], ["system", "System"]];
+let tab = new URLSearchParams(location.search).get("tab");
+if (!TABS.some(([k]) => k === tab)) tab = "overview";
+function navItems(withCount) {
+  return TABS.map(([k, l]) => `<button type="button" data-go="${k}" class="${k === tab ? "on" : ""}">
+    <svg viewBox="0 0 24 24">${ICON[k]}</svg><span>${l}</span>${withCount && k === "picks" && data ? `<span class="n">${(upcoming(data).length + upDoubles(data).length) || ""}</span>` : ""}</button>`).join("");
+}
+function drawNav() { $("nav-items").innerHTML = navItems(true); $("tabbar").innerHTML = navItems(false); }
+function go(k, push = true) {
+  tab = k;
+  document.querySelectorAll("section[data-tab]").forEach(s => s.hidden = s.dataset.tab !== k);
+  $("title").textContent = TABS.find(t => t[0] === k)[1];
+  if (push) {
+    const u = new URL(location.href);
+    k === "overview" ? u.searchParams.delete("tab") : u.searchParams.set("tab", k);
+    history.pushState({tab: k}, "", u.pathname + u.search + u.hash);
+  }
+  drawNav();
+  if (k === "stats" || k === "bets") { loadStats(); renderStats(); renderBetsTab(); }
+  window.scrollTo(0, 0);
+}
+window.addEventListener("popstate", () => { const k = new URLSearchParams(location.search).get("tab") || "overview"; go(TABS.some(t => t[0] === k) ? k : "overview", false); });
+
+// ------------------------------------------------------------------ overview
 function topBar(d) {
   const m = $("mode"), label = m.querySelector("span");
   if (offline) { m.className = "pill bad"; label.textContent = "BOT OFFLINE"; }
@@ -286,6 +509,7 @@ function topBar(d) {
     $("balance").innerHTML = `${Number(whole).toLocaleString("en-US")}<small>.${cents} ฿</small>`;
     $("balance-age").textContent = `updated ${ago(d.now - d.balance_at)}`;
   } else { $("balance").textContent = "—"; $("balance-age").textContent = "not read yet · shows after the bot's next look at MelBet"; }
+  $("nav-foot").innerHTML = `Betting hours<br><b style="color:var(--ink2)">${esc(d.window.label)}</b>${d.unit ? `<br>1 unit ${Math.round(d.unit).toLocaleString("en-US")} ฿` : ""}`;
 }
 
 function money() {
@@ -312,7 +536,6 @@ function money() {
     ["Profit", `<span class="${a.thb >= 0 ? "pos" : "neg"}">${thb(a.thb, true)}</span>`],
     ["Units", `<span class="${a.units >= 0 ? "pos" : "neg"}">${units(a.units)}</span>`],
     ["ROI", `${a.roi}%`], ["Win rate", `${a.win_rate}%`],
-    ["Bets", `${a.n}`], ["Won · Lost", `${a.w} · ${a.l}`],
   ].map(([k, v]) => `<div class="stat"><div class="k">${k}</div><div class="v num">${v}</div></div>`).join("") : "";
   // Regular, Top and Jinx doubles apart (user, 2026-12-08): units and ROI of each.
   const sp = results.split || {};
@@ -346,9 +569,9 @@ const upcoming = d => d.cards.filter(c => !DONE.has(c.status));
 const DOUBLE_DONE = new Set([...DONE, "too close to kickoff", "doubles off"]);
 const upDoubles = d => (d.doubles || []).filter(x => !DOUBLE_DONE.has(x.status));
 // A Jinx double: two legs on one slip, placed when the two MelBet prices multiplied reach "Take it at".
-function doubleRows(d) {
+function doubleRows(d, where) {
   return upDoubles(d).map(x => {
-    const id = "d:" + x.key, left = x.kickoff - d.now, ok = x.combined != null && x.combined >= x.take_at;
+    const id = where + "d:" + x.key, left = x.kickoff - d.now, ok = x.combined != null && x.combined >= x.take_at;
     return `<div class="row tap ${open.has(id) ? "open" : ""}" data-open="${esc(id)}">
       <div class="ico">🎲</div>
       <div class="main"><div class="t1">${esc(x.legs[0].match)}<span class="tag dbl">DOUBLE</span></div>
@@ -363,34 +586,45 @@ function doubleRows(d) {
       </div>`;
   }).join("");
 }
-function cardRows(d) {
-  const cards = upcoming(d), doubles = doubleRows(d);
+function cardRow(d, c, where) {
+  const id = where + "c:" + c.key, left = c.kickoff - d.now;
+  const tag = c.category === "top" ? '<span class="tag top">TOP</span>' : c.category === "live" ? '<span class="tag">LIVE</span>' : "";
+  return `<div class="row tap ${open.has(id) ? "open" : ""}" data-open="${esc(id)}">
+    <div class="ico">${SPORT[c.sport] || "•"}</div>
+    <div class="main"><div class="t1">${esc(c.match)}${tag}</div>
+      <div class="t2">${esc(c.card)}${c.units ? ` · ${esc(c.units)}u` : ""} · min ${odds(c.minimum)}${c.odds != null ? ` · now <b class="${c.ok ? "pos" : "neg"}">${odds(c.odds)}</b>` : ""}</div></div>
+    <div class="side"><div class="v num">${left > 0 ? fmtClock(c.kickoff) : "Live"}</div>
+      <div class="s"><span class="badge ${BADGE[c.colour] || ""}">${esc(c.status)}</span></div></div></div>
+    <div class="more">
+      <div><b>Bet</b>${esc(c.selection || c.card)}${c.stake ? ` · ${thb(c.stake)}` : ""}</div>
+      ${c.alternatives.length ? `<div><b>Or</b>${c.alternatives.map(a => esc(a.selection) + (a.minimum ? ` from ${a.minimum}` : "")).join(" · ")}</div>` : ""}
+      <div><b>MelBet</b>${c.checked ? `${esc(c.offered || "")} ${c.odds != null ? odds(c.odds) : ""} · checked ${ago(d.now - c.checked)}` : "not checked yet"}</div>
+      <div><b>Plan</b>${c.planned ? `bet at ${fmtClock(c.planned, true)}` : "when MelBet has it at the minimum"} · kickoff ${left > 0 ? "in " + span(left) : span(left) + " ago"}</div>
+      ${DONE.has(c.status) ? "" : `<button class="skip" type="button" data-skip="${esc(c.key)}" data-match="${esc(c.match)}" ${c.skipped ? "disabled" : ""}>${c.skipped ? "Skipped" : "Don't bet this one"}</button>`}
+    </div>`;
+}
+function cardRows(d, where = "o", limit = 0) {
+  const cards = upcoming(d), doubles = doubleRows(d, where);
   if (!cards.length && !doubles) return '<div class="empty">No picks waiting right now</div>';
-  return doubles + cards.map(c => {
-    const id = "c:" + c.key, left = c.kickoff - d.now;
-    const tag = c.category === "top" ? '<span class="tag top">TOP</span>' : c.category === "live" ? '<span class="tag">LIVE</span>' : "";
-    return `<div class="row tap ${open.has(id) ? "open" : ""}" data-open="${esc(id)}">
-      <div class="ico">${SPORT[c.sport] || "•"}</div>
-      <div class="main"><div class="t1">${esc(c.match)}${tag}</div>
-        <div class="t2">${esc(c.card)}${c.units ? ` · ${esc(c.units)}u` : ""} · min ${odds(c.minimum)}${c.odds != null ? ` · now <b class="${c.ok ? "pos" : "neg"}">${odds(c.odds)}</b>` : ""}</div></div>
-      <div class="side"><div class="v num">${left > 0 ? fmtClock(c.kickoff) : "Live"}</div>
-        <div class="s"><span class="badge ${BADGE[c.colour] || ""}">${esc(c.status)}</span></div></div></div>
-      <div class="more">
-        <div><b>Bet</b>${esc(c.selection || c.card)}${c.stake ? ` · ${thb(c.stake)}` : ""}</div>
-        ${c.alternatives.length ? `<div><b>Or</b>${c.alternatives.map(a => esc(a.selection) + (a.minimum ? ` from ${a.minimum}` : "")).join(" · ")}</div>` : ""}
-        <div><b>MelBet</b>${c.checked ? `${esc(c.offered || "")} ${c.odds != null ? odds(c.odds) : ""} · checked ${ago(d.now - c.checked)}` : "not checked yet"}</div>
-        <div><b>Plan</b>${c.planned ? `bet at ${fmtClock(c.planned, true)}` : "when MelBet has it at the minimum"} · kickoff ${left > 0 ? "in " + span(left) : span(left) + " ago"}</div>
-        <button class="skip" type="button" data-skip="${esc(c.key)}" data-match="${esc(c.match)}" ${c.skipped ? "disabled" : ""}>${c.skipped ? "Skipped" : "Don't bet this one"}</button>
-      </div>`;
-  }).join("");
+  const n = cards.length + upDoubles(d).length;
+  const list = limit ? cards.slice(0, Math.max(0, limit - upDoubles(d).length)) : cards;
+  return doubles + list.map(c => cardRow(d, c, where)).join("")
+    + (limit && n > limit ? `<button class="seeall" type="button" data-go="picks">See all ${n} picks</button>` : "");
 }
 
 const RESULT = {won: ["green", "Won"], lost: ["red", "Lost"], half_won: ["green", "Half won"], half_lost: ["red", "Half lost"],
-  push: ["", "Push"], void: ["", "Void"], pending: ["", "Waiting"]};
+  "half won": ["green", "Half won"], "half lost": ["red", "Half lost"], push: ["", "Push"], void: ["", "Void"], pending: ["", "Waiting"]};
 const STATUS = {uncertain: ["amber", "Checking"], submitting: ["amber", "Checking"], reserved: ["teal", "Betting"],
   skipped: ["", "Skipped"], rejected: ["red", "Refused"], not_placed: ["", "Not placed"], practice: ["green", "Practice"]};
 const tags = b => (b.top ? '<span class="tag top">TOP</span>' : "") + (b.double ? '<span class="tag dbl">DOUBLE</span>' : "");
-function betRows(d) {
+function journalRow(b) {
+  const [c, w] = b.status === "placed" ? ["", "Placed"] : STATUS[b.status] || ["", b.status];
+  return `<div class="row"><div class="ico">${b.double ? "🎲" : "•"}</div>
+    <div class="main"><div class="t1">${esc(b.match)}${tags(b)}</div>
+      <div class="t2">${esc(b.market)}${b.odds ? ` @ ${odds(b.odds)}` : ""}${b.stake ? ` · ${thb(b.stake)}` : ""}</div></div>
+    <div class="side"><div class="v num mut">${fmtClock(b.created)}</div><div class="s"><span class="badge ${c}">${esc(w)}</span></div></div></div>`;
+}
+function betRows(d, limit = 10) {
   // Settled results first-hand from My Bets; this session's journal rows add the ones not settled or not placed.
   const seen = new Set(), rows = [];
   for (const b of (results && results.bets) || []) {
@@ -404,16 +638,302 @@ function betRows(d) {
   }
   for (const b of d.bets) {
     if (b.status === "placed" && seen.has(b.key)) continue;
-    const [c, w] = b.status === "placed" ? ["", "Placed"] : STATUS[b.status] || ["", b.status];
-    rows.push({t: b.created, html: `<div class="row"><div class="ico">${b.double ? "🎲" : "•"}</div>
-      <div class="main"><div class="t1">${esc(b.match)}${tags(b)}</div>
-        <div class="t2">${esc(b.market)}${b.odds ? ` @ ${odds(b.odds)}` : ""}${b.stake ? ` · ${thb(b.stake)}` : ""}</div></div>
-      <div class="side"><div class="v num mut">${fmtClock(b.created)}</div><div class="s"><span class="badge ${c}">${esc(w)}</span></div></div></div>`});
+    rows.push({t: b.created, html: journalRow(b)});
   }
   rows.sort((a, b) => (b.t || 0) - (a.t || 0));
-  return rows.length ? rows.slice(0, 15).map(r => r.html).join("") : '<div class="empty">No bets yet</div>';
+  return rows.length ? rows.slice(0, limit).map(r => r.html).join("") + `<button class="seeall" type="button" data-go="bets">See all bets</button>`
+                     : '<div class="empty">No bets yet</div>';
 }
 
+// ------------------------------------------------------------------ picks tab
+function renderPicks(d) {
+  $("picks-count").textContent = upcoming(d).length + upDoubles(d).length || "";
+  $("picks-all").innerHTML = cardRows(d, "p");
+  const done = d.cards.filter(c => DONE.has(c.status)).sort((a, b) => b.kickoff - a.kickoff);
+  $("done-count").textContent = done.length || "";
+  $("picks-done").innerHTML = done.length ? done.map(c => cardRow(d, c, "x")).join("") : '<div class="empty">Nothing yet today</div>';
+}
+
+// ------------------------------------------------------------------ bets tab (every bet, from /api/stats)
+const isWin = r => (r || "").includes("won"), isLoss = r => (r || "").includes("lost");
+const pipCls = r => isWin(r) ? "won" : isLoss(r) ? "lost" : r === "pending" ? "pending" : "";
+const kindOf = b => b.double ? "Doubles" : b.top ? "Top" : b.live ? "Live calls" : "Regular";
+const BET_FILTERS = [["all", "All"], ["top", "Top"], ["double", "Doubles"], ["live", "Live calls"], ["won", "Won"], ["lost", "Lost"], ["pending", "Waiting"]];
+let betFilter = "all", betQuery = "", betShown = 50;
+function betPick(b) {
+  const f = betFilter;
+  if (f !== "all" && !(f === "top" ? b.top : f === "double" ? b.double : f === "live" ? b.live : f === "won" ? isWin(b.result) : f === "lost" ? isLoss(b.result) : b.result === "pending")) return false;
+  return !betQuery || `${b.match} ${b.market} ${b.league || ""}`.toLowerCase().includes(betQuery);
+}
+function renderBetsTab() {
+  $("bet-filter").innerHTML = BET_FILTERS.map(([k, l]) => `<button type="button" data-bf="${k}" class="${betFilter === k ? "on" : ""}">${l}</button>`).join("");
+  // This session's bets that have no result row: being placed, refused, not placed.
+  const known = new Set(((stats && stats.bets) || []).map(b => b.key));
+  const att = data ? data.bets.filter(b => !(b.status === "placed" && known.has(b.key)) && b.status !== "placed") : [];
+  $("attempts").innerHTML = att.length ? `<h2 style="margin-top:0">Not placed or still checking · this session <span class="count">${att.length}</span></h2>
+    <div class="card" style="margin-bottom:18px">${att.slice(0, 12).map(journalRow).join("")}</div>` : "";
+  if (!stats || !stats.bets) { $("bet-table").innerHTML = '<div class="empty">Bets load in a moment</div>'; $("bet-count").textContent = ""; return; }
+  const list = stats.bets.filter(betPick);
+  $("bet-count").textContent = `${list.length} bet${list.length === 1 ? "" : "s"}`;
+  if (!list.length) { $("bet-table").innerHTML = '<div class="empty">Nothing here</div>'; return; }
+  $("bet-table").innerHTML = `<table class="bt"><thead><tr><th>Result</th><th>Match</th><th class="r c-x">Odds</th><th class="r c-x">Jinx</th>
+      <th class="r c-x">Stake</th><th class="r c-x">Kickoff</th><th class="r">Profit</th></tr></thead><tbody>
+    ${list.slice(0, betShown).map(b => { const [, w] = RESULT[b.result] || ["", b.result]; return `<tr>
+      <td><span class="res"><span class="pip ${pipCls(b.result)}"></span><span class="rt">${esc(w)}</span></span></td>
+      <td><div class="m1">${b.double ? "🎲 " : (SPORT[b.sport] || "") + " "}${esc(b.match)}${tags(b)}${b.live ? '<span class="tag">LIVE</span>' : ""}</div>
+        <div class="m2">${esc(b.market)} <span class="num">@${odds(b.odds)}</span>${b.score ? ` · ${esc(b.score)}` : ""}</div></td>
+      <td class="r c-x num">${odds(b.odds)}</td>
+      <td class="r c-x num mut">${b.jinx_odds ? odds(b.jinx_odds) : "—"}</td>
+      <td class="r c-x num">${b.units != null ? `${b.units}u` : "—"}<div class="mut" style="font-size:12px">${thb(b.stake_thb)}</div></td>
+      <td class="r c-x num mut">${dmon(b.t)} ${fmtClock(b.t)}</td>
+      <td class="r"><div class="pl num ${tone(b.profit_u)}" style="font-weight:600">${b.result === "pending" ? '<span class="mut">—</span>' : units(b.profit_u)}
+        <small>${b.profit_thb == null ? "no result yet" : thb(b.profit_thb, true)}</small></div></td></tr>`; }).join("")}
+    </tbody></table>
+    ${list.length > betShown ? `<button class="seeall" type="button" id="bet-more">Show ${Math.min(50, list.length - betShown)} more · ${list.length - betShown} left</button>` : ""}`;
+}
+
+// ------------------------------------------------------------------ stats tab (the former My Bets page)
+const RANGES = [["today", "Today"], ["7d", "7 days"], ["30d", "30 days"], ["month", "Month"], ["all", "All time"]];
+let range = "all", calOff = 0, curvePts = [], CW = 1000;
+function inRange(b, now) {
+  const t = b.placed || b.t;
+  if (range === "all") return true;
+  if (range === "today") return dayKey(t) === dayKey(now);
+  if (range === "month") return dayKey(t).slice(0, 7) === dayKey(now).slice(0, 7);
+  return t >= now - (range === "7d" ? 7 : 30) * 86400;
+}
+function bucket(rows) {
+  const b = {n: 0, w: 0, l: 0, v: 0, pending: 0, units: 0, staked_u: 0, thb: 0, staked_thb: 0, odds: 0};
+  for (const r of rows) {
+    if (r.result === "pending" || r.profit_u == null) { b.pending++; continue; }
+    b.n++; if (isWin(r.result)) b.w++; else if (isLoss(r.result)) b.l++; else b.v++;
+    b.units += r.profit_u; b.staked_u += r.units || 0; b.thb += r.profit_thb || 0; b.staked_thb += r.stake_thb || 0; b.odds += r.odds || 0;
+  }
+  b.roi = b.staked_thb ? 100 * b.thb / b.staked_thb : null;
+  b.wr = b.w + b.l ? 100 * b.w / (b.w + b.l) : null;
+  b.avg = b.n ? b.odds / b.n : null;
+  return b;
+}
+const settledOf = rows => rows.filter(r => r.result !== "pending" && r.profit_u != null).sort((a, b) => a.t - b.t);
+function byDay(rows) {
+  const m = {};
+  for (const r of rows) { const k = dayKey(r.placed || r.t); (m[k] = m[k] || []).push(r); }
+  return Object.entries(m).map(([day, list]) => ({day, ...bucket(list)})).sort((a, b) => a.day < b.day ? -1 : 1);
+}
+function streaks(set) {
+  let cur = 0, curKind = "", bestW = 0, bestL = 0, w = 0, l = 0;
+  for (const r of set) {
+    if (isWin(r.result)) { w++; l = 0; } else if (isLoss(r.result)) { l++; w = 0; } else continue;
+    bestW = Math.max(bestW, w); bestL = Math.max(bestL, l);
+  }
+  for (let i = set.length - 1; i >= 0; i--) {
+    const k = isWin(set[i].result) ? "won" : isLoss(set[i].result) ? "lost" : "";
+    if (!k) continue; if (!curKind) curKind = k; if (k !== curKind) break; cur++;
+  }
+  return {cur, curKind, bestW, bestL};
+}
+
+function smooth(P) {  // monotone cubic path through the points
+  if (P.length < 3) return P.map((p, i) => (i ? "L" : "M") + p[0] + " " + p[1]).join("");
+  const n = P.length, dx = [], m = [], s = [];
+  for (let i = 0; i < n - 1; i++) { dx[i] = P[i + 1][0] - P[i][0]; s[i] = (P[i + 1][1] - P[i][1]) / (dx[i] || 1); }
+  m[0] = s[0]; m[n - 1] = s[n - 2];
+  for (let i = 1; i < n - 1; i++) m[i] = s[i - 1] * s[i] <= 0 ? 0 : 3 * (dx[i - 1] + dx[i]) / ((2 * dx[i] + dx[i - 1]) / s[i - 1] + (dx[i] + 2 * dx[i - 1]) / s[i]);
+  let d = `M${P[0][0]} ${P[0][1]}`;
+  for (let i = 0; i < n - 1; i++) { const h = dx[i] / 3;
+    d += `C${(P[i][0] + h).toFixed(1)} ${(P[i][1] + m[i] * h).toFixed(1)} ${(P[i + 1][0] - h).toFixed(1)} ${(P[i + 1][1] - m[i + 1] * h).toFixed(1)} ${P[i + 1][0].toFixed(1)} ${P[i + 1][1].toFixed(1)}`; }
+  return d;
+}
+function curve(set) {
+  const W = CW = innerWidth < 700 ? 400 : 1000, H = innerWidth < 700 ? 230 : 300, L = 40, R = 8, T = 12, B = 26;
+  if (set.length < 2) return `<div class="card pad"><div class="ph"><h3>Units over time</h3></div><div class="empty">The line starts after two settled bets</div></div>`;
+  let run = 0; curvePts = [{y: 0, r: null}];
+  set.forEach(r => { run += r.profit_u; curvePts.push({y: run, r}); });
+  const ys = curvePts.map(p => p.y), lo = Math.min(0, ...ys), hi = Math.max(0, ...ys), pad = Math.max(.5, (hi - lo) * .08);
+  const y0 = lo - pad, y1 = hi + pad, n = curvePts.length - 1;
+  const X = i => L + (W - L - R) * i / n, Y = v => T + (H - T - B) * (1 - (v - y0) / (y1 - y0));
+  curvePts.forEach((p, i) => { p.x = X(i); p.py = Y(p.y); });
+  const path = smooth(curvePts.map(p => [p.x, p.py]));
+  const step = [.5, 1, 2, 5, 10, 20, 25, 50, 100, 200].find(s => (y1 - y0) / s <= 6) || 500;
+  let grid = "";
+  for (let v = Math.ceil(y0 / step) * step; v <= y1; v += step)
+    grid += `<line class="${Math.abs(v) < 1e-9 ? "zero" : "hair"}" x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L - 10}" y="${Y(v) + 4}" text-anchor="end">${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(+v.toFixed(1))}</text>`;
+  let ticks = "", prev = "", lastX = -99;
+  curvePts.forEach(p => { if (!p.r) return; const k = dayKey(p.r.t); if (k !== prev && p.x - lastX > (CW < 1000 ? 70 : 60)) { prev = k; lastX = p.x;
+    ticks += `<text x="${p.x}" y="${H - 8}" text-anchor="middle">${dmon(p.r.t)}</text>`; } });
+  const last = curvePts[n], col = last.y >= 0 ? "#12a150" : "#d92d2d";
+  return `<div class="card pad"><div class="ph"><h3>Units over time</h3><span class="note">${set.length} settled</span></div>
+    <div class="readout" id="readout">${readout(n)}</div>
+    <svg class="chart" id="curve" viewBox="0 0 ${W} ${H}">
+      <defs><linearGradient id="fade" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".14"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
+      ${grid}${ticks}
+      <path d="${path}L${X(n)} ${Y(0)}L${X(0)} ${Y(0)}Z" fill="url(#fade)"/>
+      <path d="${path}" fill="none" stroke="${col}" stroke-width="2.2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
+      <line id="cx" x1="${last.x}" x2="${last.x}" y1="${T}" y2="${H - B}" stroke="#cfd4dc" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/>
+      <circle id="hot" cx="${last.x}" cy="${last.py}" r="5" fill="#fff" stroke="${col}" stroke-width="2.2" vector-effect="non-scaling-stroke"/>
+      <rect id="hit" x="${L}" y="0" width="${W - L - R}" height="${H}" fill="transparent"/>
+    </svg></div>`;
+}
+function readout(i) {
+  const p = curvePts[i]; if (!p || !p.r) return "";
+  return `<span>${dmon(p.r.t)} ${fmtClock(p.r.t)}</span><span><b>${esc(p.r.match)}</b></span><span class="${tone(p.r.profit_u)}">${units(p.r.profit_u)}</span><span>Total <b>${units(p.y)}</b></span>`;
+}
+function dailyBars(days) {
+  const list = days.filter(d => d.n).slice(-14).reverse(), hi = Math.max(.01, ...list.map(d => Math.abs(d.units)));
+  if (!list.length) return "";
+  return `<div class="card pad"><div class="ph"><h3>Day by day</h3><span class="note">last ${list.length} betting days</span></div><div class="bars">
+    ${list.map(d => { const w = 50 * Math.abs(d.units) / hi; return `<div class="b" data-tipday="${d.day}"><span class="mut num">${d.day.slice(8)}.${d.day.slice(5, 7)}</span>
+      <div class="track mid"><i style="${d.units >= 0 ? `left:50%;width:${w}%;background:var(--green)` : `right:50%;width:${w}%;background:var(--red)`}"></i></div>
+      <span class="num ${tone(d.units)}" style="text-align:right;font-weight:600">${units(d.units)}</span></div>`; }).join("")}</div></div>`;
+}
+function calendar(allDays, now) {
+  const by = Object.fromEntries(allDays.map(d => [d.day, d])), today = dayKey(now);
+  let [y, m] = today.split("-").map(Number); m += calOff; while (m < 1) { m += 12; y--; } while (m > 12) { m -= 12; y++; }
+  const n = new Date(Date.UTC(y, m, 0)).getUTCDate(), lead = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7;
+  const hi = Math.max(.01, ...allDays.map(d => Math.abs(d.units)));
+  const first = stats.bets.length ? dayKey(Math.min(...stats.bets.map(b => b.placed || b.t))).slice(0, 7) : today.slice(0, 7);
+  const ym = `${y}-${String(m).padStart(2, "0")}`;
+  let cells = ["M", "T", "W", "T", "F", "S", "S"].map(d => `<div class="dow">${d}</div>`).join(""), up = 0, down = 0, sum = 0;
+  for (let i = 0; i < lead; i++) cells += `<div class="d blank"></div>`;
+  for (let d = 1; d <= n; d++) {
+    const k = `${ym}-${String(d).padStart(2, "0")}`, r = by[k];
+    let style = "", body = "";
+    if (r && r.n) { r.units >= 0 ? up++ : down++; sum += r.units;
+      const a = .14 + .4 * Math.min(1, Math.abs(r.units) / hi);
+      style = `background:${r.units >= 0 ? `rgba(18,161,80,${a})` : `rgba(217,45,45,${a})`}`; body = `<b>${units(r.units).replace("u", "")}</b>`; }
+    cells += `<div class="d ${k === today ? "today" : ""}" style="${style}" ${r && r.n ? `data-tipday="${k}"` : ""}><span>${d}</span>${body}</div>`;
+  }
+  const name = new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString("en-GB", {month: "long", year: "numeric", timeZone: "UTC"});
+  return `<div class="card pad"><div class="ph"><h3>${name}</h3><span class="note">${up} up · ${down} down · <span class="${tone(sum)}">${units(sum) || "0.00u"}</span></span>
+      <button class="arrow" type="button" data-cal="-1" ${ym <= first ? "disabled" : ""}>‹</button><button class="arrow" type="button" data-cal="1" ${calOff >= 0 ? "disabled" : ""}>›</button></div>
+    <div class="cal">${cells}</div></div>`;
+}
+function breakdown(title, rows, note) {
+  const list = rows.filter(([, b]) => b.n || b.pending);
+  if (!list.length) return "";
+  return `<div class="card"><div class="ph pad" style="margin:0;padding-bottom:0"><h3>${title}</h3>${note ? `<span class="note">${note}</span>` : ""}</div>
+    <table><thead><tr><th></th><th class="r">Bets</th><th class="r">W – L</th><th class="r">Units</th><th class="r">ROI</th></tr></thead><tbody>
+    ${list.map(([name, b]) => `<tr><td>${name}</td><td class="r num">${b.n}${b.pending ? `<span class="mut"> +${b.pending}</span>` : ""}</td><td class="r num">${b.w} – ${b.l}</td>
+      <td class="r num ${tone(b.units)}">${units(b.units) || "0.00u"}</td><td class="r num ${tone(b.roi)}">${pct(b.roi)}</td></tr>`).join("")}
+    </tbody></table></div>`;
+}
+function groupBy(rows, fn, order) {
+  const m = new Map();
+  for (const r of rows) { const k = fn(r); if (k == null) continue; if (!m.has(k)) m.set(k, []); m.get(k).push(r); }
+  const keys = order ? order.filter(k => m.has(k)) : [...m.keys()];
+  return keys.map(k => [k, bucket(m.get(k))]);
+}
+const BANDS = ["under 1.50", "1.50 – 1.79", "1.80 – 2.19", "2.20 – 2.99", "3.00 and up"];
+const bandOf = o => o == null ? null : o < 1.5 ? BANDS[0] : o < 1.8 ? BANDS[1] : o < 2.2 ? BANDS[2] : o < 3 ? BANDS[3] : BANDS[4];
+const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+const weekdayOf = b => WEEKDAYS[(new Date(dayKey(b.placed || b.t) + "T00:00:00Z").getUTCDay() + 6) % 7];
+function hoursCard(rows) {
+  const by = groupBy(rows, b => hourOf(b.t)), map = Object.fromEntries(by), hi = Math.max(.01, ...by.map(([, b]) => Math.abs(b.units)));
+  const best = by.filter(([, b]) => b.n).sort((a, b) => b[1].units - a[1].units)[0];
+  let cells = "";
+  for (let h = 0; h < 24; h++) { const b = map[h]; const a = b && b.n ? .18 + .62 * Math.min(1, Math.abs(b.units) / hi) : 0;
+    cells += `<div class="h" data-tiphour="${h}" style="${b && b.n ? `background:${b.units >= 0 ? `rgba(18,161,80,${a})` : `rgba(217,45,45,${a})`}` : ""}"></div>`; }
+  return `<div class="card pad"><div class="ph"><h3>Kickoff hour</h3><span class="note">${best ? `best ${String(best[0]).padStart(2, "0")}:00 · ${units(best[1].units)}` : "Bangkok time"}</span></div>
+    <div class="hours">${cells}</div><div class="hlabels">${[0, 3, 6, 9, 12, 15, 18, 21].map(h => `<span>${String(h).padStart(2, "0")}</span>`).join("")}</div></div>`;
+}
+function records(set, days) {
+  const s = streaks(set), withDays = days.filter(d => d.n);
+  const best = withDays.slice().sort((a, b) => b.units - a.units)[0], worst = withDays.slice().sort((a, b) => a.units - b.units)[0];
+  const big = set.slice().sort((a, b) => b.profit_u - a.profit_u)[0], bad = set.slice().sort((a, b) => a.profit_u - b.profit_u)[0];
+  const kv = (k, v) => `<div class="kv"><span>${k}</span><span>${v}</span></div>`;
+  return `<div class="card pad"><div class="ph"><h3>Streaks and records</h3></div>
+    ${kv("Current run", s.cur ? `<span class="${s.curKind === "won" ? "pos" : "neg"}">${s.cur} ${s.curKind}</span>` : "—")}
+    ${kv("Longest winning run", s.bestW || "—")}${kv("Longest losing run", s.bestL || "—")}
+    ${kv("Best day", best ? `<span class="pos">${units(best.units)}</span> · ${best.day.slice(8)}.${best.day.slice(5, 7)}` : "—")}
+    ${kv("Worst day", worst ? `<span class="${tone(worst.units)}">${units(worst.units)}</span> · ${worst.day.slice(8)}.${worst.day.slice(5, 7)}` : "—")}
+    ${kv("Biggest win", big && big.profit_u > 0 ? `<span class="pos">${units(big.profit_u)}</span> · ${esc(big.match)}` : "—")}
+    ${kv("Biggest loss", bad && bad.profit_u < 0 ? `<span class="neg">${units(bad.profit_u)}</span> · ${esc(bad.match)}` : "—")}
+    ${kv("Days up · down", `${withDays.filter(d => d.units >= 0).length} · ${withDays.filter(d => d.units < 0).length}`)}</div>`;
+}
+function priceCard() {
+  const e = stats.edge, js = stats.jinx_same;
+  if (!e || !e.n) return "";
+  const mine = bucket(stats.bets.filter(b => b.jinx_odds != null)), share = (a, b) => b ? Math.round(100 * a / b) : 0;
+  return `<div class="card pad"><div class="ph"><h3>My price against Jinx</h3><span class="note">all time · ${js ? js.n : 0} shared picks</span></div>
+    <div class="vs"><div><div class="k">My ROI</div><div class="v ${tone(mine.roi)}">${pct(mine.roi)}</div></div>
+      <div><div class="k">Jinx at his odds</div><div class="v">${pct(js && js.roi)}</div></div></div>
+    <div class="meter"><div class="top"><span>Better than his posted odds</span><span>${e.beat_posted} of ${e.n}</span></div><div class="track"><i style="left:0;width:${share(e.beat_posted, e.n)}%;background:var(--blue)"></i></div></div>
+    <div class="meter"><div class="top"><span>Above Bet365's closing line</span><span>${e.beat_close} of ${e.n_close}</span></div><div class="track"><i style="left:0;width:${share(e.beat_close, e.n_close)}%;background:var(--ink2)"></i></div></div>
+    <div class="meter"><div class="top"><span>Average above the minimum</span><span>${pct(e.avg_vs_min)}</span></div></div></div>`;
+}
+function missedCard() {
+  const m = stats.missed, s = m && m.summary;
+  if (!s || !s.n) return "";
+  const t = stats.total || {}, placed = (t.n || 0) + (t.pending || 0);
+  return `<div class="card"><div class="ph pad" style="margin:0;padding-bottom:6px"><h3>Picks without a bet</h3><span class="note">all time · Jinx's picks while the bot was live</span></div>
+    <div class="stats" style="padding:8px 20px 14px;grid-template-columns:repeat(3,1fr)">
+      <div><div class="mut" style="font-size:13px">Picks</div><div style="font:700 22px/1.3 var(--sans)">${s.n}</div><div class="mut" style="font-size:12px">${s.w} won, ${s.l} lost for Jinx</div></div>
+      <div><div class="mut" style="font-size:13px">At his odds</div><div class="${tone(s.units)}" style="font:700 22px/1.3 var(--sans)">${units(s.units)}</div><div class="mut" style="font-size:12px">on his record</div></div>
+      <div><div class="mut" style="font-size:13px">Placed</div><div style="font:700 22px/1.3 var(--sans)">${placed}<span class="mut" style="font-weight:500"> / ${placed + s.n}</span></div><div class="mut" style="font-size:12px">of picks in live hours</div></div>
+    </div>
+    <table class="bt"><tbody>${m.picks.slice(0, 8).map(p => `<tr><td style="width:44px"><span class="res"><span class="pip ${pipCls(p.result || "")}"></span></span></td>
+      <td><div class="m1">${esc(p.match)}${p.top ? '<span class="tag top">TOP</span>' : ""}</div><div class="m2">${esc(p.market)} @${odds(p.odds)}</div></td>
+      <td class="r c-x num mut">${p.units}u</td><td class="r c-x num mut">${dmon(p.t)} ${fmtClock(p.t)}</td>
+      <td class="r num ${tone(p.profit)}" style="font-weight:600">${units(p.profit)}</td></tr>`).join("")}</tbody></table></div>`;
+}
+function renderStats() {
+  $("range").innerHTML = RANGES.map(([k, l]) => `<button type="button" data-range="${k}" class="${range === k ? "on" : ""}">${l}</button>`).join("");
+  if (tab !== "stats" || !stats || !stats.bets) return;
+  const now = stats.updated || Date.now() / 1000;
+  $("stats-age").textContent = `updated ${fmtClock(stats.updated)}`;
+  const rows = stats.bets.filter(b => inRange(b, now)), b = bucket(rows), set = settledOf(rows);
+  const allDays = byDay(stats.bets), days = byDay(rows);
+  const whole = b.units.toFixed(2).split(".");
+  const tile = (k, v, s, cls = "") => `<div class="stat ${cls}"><div class="k">${k}</div><div class="v num">${v}</div>${s ? `<div class="s">${s}</div>` : ""}</div>`;
+  const label = RANGES.find(r => r[0] === range)[1];
+  const kinds = groupBy(rows, kindOf, ["Regular", "Top", "Live calls", "Doubles"]);
+  const sports = groupBy(rows, r => r.double ? null : SPORT_NAME[r.sport] || r.sport || "Other");
+  $("stats-body").innerHTML = (!rows.length ? `<div class="card empty">No bets in ${label.toLowerCase()}</div>` : `
+    <div class="stats wide">
+      ${tile(`Units · ${label.toLowerCase()}`, `<span class="${tone(b.units)}">${b.units > 0 ? "+" : b.units < 0 ? "−" : ""}${Math.abs(+whole[0])}<small style="font-size:.55em">.${whole[1]}u</small></span>`,
+        `${thb(b.thb, true)} on ${b.staked_u.toFixed(1)}u staked`, "lead")}
+      ${tile("ROI", `<span class="${tone(b.roi)}">${pct(b.roi)}</span>`, `${thb(b.staked_thb)} staked`)}
+      ${tile("Win rate", b.wr == null ? "—" : `${b.wr.toFixed(1)}%`, `${b.w} won · ${b.l} lost${b.v ? ` · ${b.v} push` : ""}`)}
+      ${tile("Bets", `${b.n}`, b.pending ? `${b.pending} waiting` : "all settled")}
+      ${tile("Average odds", b.avg == null ? "—" : b.avg.toFixed(2), "settled bets")}
+    </div>
+    <div class="grid g-wide" style="margin-top:16px">${curve(set)}${records(set, days)}</div>
+    <div class="grid g-2" style="margin-top:16px">${calendar(allDays, now)}${dailyBars(days) || hoursCard(rows)}</div>
+    <h2>Breakdown <span class="count">${label.toLowerCase()}</span></h2>
+    <div class="grid g-2">${breakdown("By type", kinds)}${breakdown("By sport", sports, "singles")}
+      ${breakdown("By odds", groupBy(rows, r => bandOf(r.odds), BANDS), "MelBet price taken")}${breakdown("By weekday", groupBy(rows, weekdayOf, WEEKDAYS), "Bangkok days")}</div>
+    <div class="grid g-2" style="margin-top:16px">${dailyBars(days) ? hoursCard(rows) : ""}${priceCard()}</div>`)
+    + `<h2>Jinx's picks the bot didn't bet</h2>${missedCard() || '<div class="card empty">None yet</div>'}
+    <p class="foot-note">Results come from Jinx's public record, settled with the official score, and are applied to my own MelBet odds and stakes.
+      Units are the stake over that day's 1u. Bet365's closing odds are Jinx's figures. Periods count bets by the day they were placed (Bangkok).</p>`;
+  wireCurve();
+}
+function wireCurve() {
+  const svg = $("curve"); if (!svg) return;
+  const hit = $("hit"), cx = $("cx"), hot = $("hot"), out = $("readout"), n = curvePts.length - 1;
+  const move = x0 => { const box = svg.getBoundingClientRect(), x = (x0 - box.left) / box.width * CW;
+    let i = 0, best = 1e9; curvePts.forEach((p, k) => { const d = Math.abs(p.x - x); if (d < best) { best = d; i = k; } });
+    const p = curvePts[i]; cx.setAttribute("x1", p.x); cx.setAttribute("x2", p.x); hot.setAttribute("cx", p.x); hot.setAttribute("cy", p.py);
+    out.innerHTML = readout(Math.max(1, i)); };
+  hit.onmousemove = e => move(e.clientX);
+  hit.ontouchmove = e => { move(e.touches[0].clientX); };
+  hit.onmouseleave = () => { const p = curvePts[n]; cx.setAttribute("x1", p.x); cx.setAttribute("x2", p.x); hot.setAttribute("cx", p.x); hot.setAttribute("cy", p.py); out.innerHTML = readout(n); };
+}
+const tipEl = $("tip");
+document.addEventListener("mousemove", e => {
+  const day = e.target.closest("[data-tipday]"), hour = e.target.closest("[data-tiphour]");
+  if (!stats || !stats.bets || (!day && !hour)) { tipEl.classList.remove("on"); return; }
+  let html = "";
+  if (day) { const b = bucket(stats.bets.filter(r => dayKey(r.placed || r.t) === day.dataset.tipday));
+    html = `<b>${day.dataset.tipday}</b><br>${b.n} bets · ${b.w} won · ${b.l} lost<br>${units(b.units)} · ${thb(b.thb, true)}`; }
+  else { const h = +hour.dataset.tiphour, b = bucket(stats.bets.filter(r => hourOf(r.t) === h));
+    if (!b.n) { tipEl.classList.remove("on"); return; }
+    html = `<b>${String(h).padStart(2, "0")}:00 – ${String(h).padStart(2, "0")}:59</b><br>${b.n} bets · ${b.w} won · ${b.l} lost<br>${units(b.units)} · ROI ${pct(b.roi)}`; }
+  tipEl.innerHTML = html; tipEl.classList.add("on");
+  tipEl.style.left = Math.min(innerWidth - 270, e.clientX + 14) + "px"; tipEl.style.top = (e.clientY + 14) + "px";
+});
+
+// ------------------------------------------------------------------ render + load
 function render() {
   if (!data) return;
   const d = data;
@@ -421,13 +941,16 @@ function render() {
   $("alerts").innerHTML = d.alerts.map(a => `<div class="alert">${esc(a)}</div>`).join("");
   $("now").innerHTML = nowCard(d);
   $("up-count").textContent = upcoming(d).length + upDoubles(d).length || "";
-  $("cards").innerHTML = cardRows(d);
-  $("bets").innerHTML = betRows(d);
+  $("cards").innerHTML = cardRows(d, "o", 6);
+  $("bets").innerHTML = betRows(d, 10);
+  renderPicks(d);
+  if (tab === "bets") renderBetsTab();
   $("health").innerHTML = d.health.map(h => `<span><i class="${esc(h.colour)}"></i>${esc(h.name[0].toUpperCase() + h.name.slice(1))} · ${esc(h.text)}</span>`).join("");
-  $("window").innerHTML = `<span>Betting hours: ${esc(d.window.label)}</span>`;
-  $("log").innerHTML = d.log.length ? d.log.slice(0, 40).map(e => `<div class="row"><div class="main"><div class="t1">${esc(e.label)}</div>
+  $("window").innerHTML = `<span>Betting hours: ${esc(d.window.label)}</span>${d.unit ? `<span>1 unit: ${Math.round(d.unit).toLocaleString("en-US")} ฿</span>` : ""}`;
+  $("log").innerHTML = d.log.length ? d.log.slice(0, 80).map(e => `<div class="row"><div class="main"><div class="t1">${esc(e.label)}</div>
       ${e.match || e.what ? `<div class="t2">${esc(e.match)}${e.what ? " · " + esc(e.what) : ""}${e.odds != null ? ` @ ${e.odds}` : ""}</div>` : ""}</div>
       <div class="side mut num">${fmtClock(e.ts, true)}</div></div>`).join("") : '<div class="empty">No activity yet</div>';
+  drawNav();
 }
 
 async function load() {
@@ -451,6 +974,19 @@ async function loadResults() {
     render();
   } catch (e) {}
 }
+let statsAt = 0, statsBusy = false;
+async function loadStats(force) {
+  if (statsBusy || (!force && statsAt && Date.now() - statsAt < 110000)) return;
+  statsBusy = true;
+  try {
+    const r = await fetch("/api/stats", {cache: "no-store"});
+    if (r.ok) {
+      const s = await r.json();
+      if (s && s.bets) { stats = s; statsAt = Date.now(); try { localStorage.setItem(SAVED_STATS, JSON.stringify(stats)); } catch (e) {} }
+      renderStats(); renderBetsTab();
+    }
+  } catch (e) {} finally { statsBusy = false; }
+}
 
 async function post(path, body) {
   try {
@@ -471,6 +1007,7 @@ function confirmSheet(title, text, yes, action) {
 $("sheet-no").onclick = () => { pending = null; $("sheet").classList.remove("on"); };
 $("sheet").onclick = e => { if (e.target === $("sheet")) $("sheet-no").onclick(); };
 $("sheet-yes").onclick = () => { const a = pending; pending = null; $("sheet").classList.remove("on"); if (a) a(); };
+document.addEventListener("keydown", e => { if (e.key === "Escape" && $("sheet").classList.contains("on")) $("sheet-no").onclick(); });
 
 $("pause").onclick = () => {
   if (!data || offline) return;
@@ -480,15 +1017,25 @@ $("pause").onclick = () => {
     paused ? "Resume" : "Pause", () => post("/api/pause", {paused: !paused}));
 };
 document.addEventListener("click", e => {
+  const nav = e.target.closest("[data-go]");
+  if (nav) { go(nav.dataset.go); return; }
   const skip = e.target.closest("[data-skip]");
   if (skip) {
     if (skip.disabled) return;
     confirmSheet(`Skip ${skip.dataset.match}?`, "The bot won't bet this pick.", "Skip it", () => post("/api/skip", {key: skip.dataset.skip}));
     return;
   }
+  const bf = e.target.closest("[data-bf]");
+  if (bf) { betFilter = bf.dataset.bf; betShown = 50; renderBetsTab(); return; }
+  if (e.target.closest("#bet-more")) { betShown += 50; renderBetsTab(); return; }
+  const rg = e.target.closest("[data-range]");
+  if (rg) { range = rg.dataset.range; renderStats(); return; }
+  const cal = e.target.closest("[data-cal]");
+  if (cal && !cal.disabled) { calOff += +cal.dataset.cal; renderStats(); return; }
   const row = e.target.closest("[data-open]");
   if (row) { const id = row.dataset.open; open.has(id) ? open.delete(id) : open.add(id); row.classList.toggle("open"); }
 });
+$("bet-search").addEventListener("input", e => { betQuery = e.target.value.trim().toLowerCase(); betShown = 50; renderBetsTab(); });
 
 // Owner only (user, 2026-12-06): the view-only links to send to other people. Never shown on their links.
 let shareLoaded = false;
@@ -516,10 +1063,12 @@ async function loadShare() {
 setInterval(loadShare, 3000);
 
 restore();
+go(tab, false);
 if (data) render();
 load(); loadResults();
 setInterval(() => { if (!document.hidden) load(); }, 3000);
 setInterval(() => { if (!document.hidden) loadResults(); }, 60000);
+setInterval(() => { if (!document.hidden && (tab === "stats" || tab === "bets")) loadStats(); }, 30000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { load(); loadResults(); } });
 // The page itself stays on the phone too, so it opens while the PC is off (HTTPS only).
 
