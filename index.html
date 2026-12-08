@@ -80,6 +80,10 @@ h2 a { margin-left: auto; font: 600 14px var(--sans); color: var(--blue); text-d
 .tag { display: inline-block; font: 700 10px/1 var(--sans); letter-spacing: .04em; padding: 3px 6px; border-radius: 6px; vertical-align: 2px; margin-left: 6px;
   background: var(--blue-bg); color: var(--blue) }
 .tag.top { background: var(--amber-bg); color: var(--amber) }
+.tag.dbl { background: var(--soft); color: var(--ink2) }
+.split { margin-top: 10px }
+.split .row { padding: 12px 16px }
+.split .row:first-child { border-top: 0 }
 .badge { display: inline-block; font-size: 12px; font-weight: 600; padding: 4px 8px; border-radius: 8px; background: var(--soft); color: var(--ink2) }
 .badge.green { background: var(--green-bg); color: var(--green) } .badge.red { background: var(--red-bg); color: var(--red) }
 .badge.amber { background: var(--amber-bg); color: var(--amber) } .badge.teal { background: var(--blue-bg); color: var(--blue) }
@@ -171,6 +175,7 @@ body.viewonly .pause, body.viewonly .skip { display: none; }
 
   <h2>All time</h2>
   <div class="stats" id="stats"></div>
+  <div class="card split" id="split"></div>
 
   <h2>System</h2>
   <div class="card"><div class="health" id="health"></div>
@@ -309,6 +314,13 @@ function money() {
     ["ROI", `${a.roi}%`], ["Win rate", `${a.win_rate}%`],
     ["Bets", `${a.n}`], ["Won · Lost", `${a.w} · ${a.l}`],
   ].map(([k, v]) => `<div class="stat"><div class="k">${k}</div><div class="v num">${v}</div></div>`).join("") : "";
+  // Regular, Top and Jinx doubles apart (user, 2026-12-08): units and ROI of each.
+  const sp = results.split || {};
+  const parts = [["Regular", sp.regular], ["Top", sp.top], ["Doubles", sp.doubles]].filter(([, b]) => b && (b.n || b.pending));
+  $("split").hidden = !parts.length;
+  $("split").innerHTML = parts.map(([k, b]) => `<div class="row"><div class="main"><div class="t1">${k}</div>
+      <div class="t2">${b.n} bets · ${b.w} won · ${b.l} lost${b.pending ? ` · ${b.pending} waiting` : ""}</div></div>
+      <div class="side"><div class="v num ${b.units >= 0 ? "pos" : "neg"}">${units(b.units)}</div><div class="s mut">ROI ${b.roi ?? 0}%</div></div></div>`).join("");
 }
 
 function nowCard(d) {
@@ -331,10 +343,29 @@ function nowCard(d) {
 const DONE = new Set(["placed", "practice done", "skipped", "skipped by you", "rejected by MelBet", "started", "not on MelBet",
   "in-play window closed", "too long after kickoff", "first bettable too late", "live call over"]);
 const upcoming = d => d.cards.filter(c => !DONE.has(c.status));
+const DOUBLE_DONE = new Set([...DONE, "not placed", "too close to kickoff", "doubles off"]);
+const upDoubles = d => (d.doubles || []).filter(x => !DOUBLE_DONE.has(x.status));
+// A Jinx double: two legs on one slip, placed when the two MelBet prices multiplied reach "Take it at".
+function doubleRows(d) {
+  return upDoubles(d).map(x => {
+    const id = "d:" + x.key, left = x.kickoff - d.now, ok = x.combined != null && x.combined >= x.take_at;
+    return `<div class="row tap ${open.has(id) ? "open" : ""}" data-open="${esc(id)}">
+      <div class="ico">🎲</div>
+      <div class="main"><div class="t1">${esc(x.match)}<span class="tag dbl">DOUBLE</span></div>
+        <div class="t2">${x.units ? `${esc(x.units)}u · ` : ""}take at ${odds(x.take_at)}${x.combined != null ? ` · now <b class="${ok ? "pos" : "neg"}">${odds(x.combined)}</b>` : ""}</div></div>
+      <div class="side"><div class="v num">${left > 0 ? fmtClock(x.kickoff) : "Live"}</div>
+        <div class="s"><span class="badge ${BADGE[x.colour] || ""}">${esc(x.status)}</span></div></div></div>
+      <div class="more">
+        ${x.legs.map(l => `<div><b>Leg ${esc(l.leg)}</b>${SPORT[l.sport] || ""} ${esc(l.match)} · ${esc(l.selection || l.card)} · ${fmtClock(l.kickoff)} · MelBet ${l.odds != null ? odds(l.odds) : "not checked yet"}</div>`).join("")}
+        <div><b>Jinx</b>combined @${odds(x.posted)}${x.stake ? ` · ${thb(x.stake)}` : ""}</div>
+        <button class="skip" type="button" data-skip="${esc(x.key)}" data-match="${esc(x.match)}" ${x.skipped ? "disabled" : ""}>${x.skipped ? "Skipped" : "Don't bet this one"}</button>
+      </div>`;
+  }).join("");
+}
 function cardRows(d) {
-  const cards = upcoming(d);
-  if (!cards.length) return '<div class="empty">No picks waiting right now</div>';
-  return cards.map(c => {
+  const cards = upcoming(d), doubles = doubleRows(d);
+  if (!cards.length && !doubles) return '<div class="empty">No picks waiting right now</div>';
+  return doubles + cards.map(c => {
     const id = "c:" + c.key, left = c.kickoff - d.now;
     const tag = c.category === "top" ? '<span class="tag top">TOP</span>' : c.category === "live" ? '<span class="tag">LIVE</span>' : "";
     return `<div class="row tap ${open.has(id) ? "open" : ""}" data-open="${esc(id)}">
@@ -357,14 +388,15 @@ const RESULT = {won: ["green", "Won"], lost: ["red", "Lost"], half_won: ["green"
   push: ["", "Push"], void: ["", "Void"], pending: ["", "Waiting"]};
 const STATUS = {uncertain: ["amber", "Checking"], submitting: ["amber", "Checking"], reserved: ["teal", "Betting"],
   skipped: ["", "Skipped"], rejected: ["red", "Refused"], not_placed: ["", "Not placed"], practice: ["green", "Practice"]};
+const tags = b => (b.top ? '<span class="tag top">TOP</span>' : "") + (b.double ? '<span class="tag dbl">DOUBLE</span>' : "");
 function betRows(d) {
   // Settled results first-hand from My Bets; this session's journal rows add the ones not settled or not placed.
   const seen = new Set(), rows = [];
   for (const b of (results && results.bets) || []) {
     seen.add(b.key);
     const [c, w] = RESULT[b.result] || ["", b.result];
-    rows.push({t: b.placed || b.t, html: `<div class="row"><div class="ico">${SPORT[b.sport] || "•"}</div>
-      <div class="main"><div class="t1">${esc(b.match)}${b.top ? '<span class="tag top">TOP</span>' : ""}</div>
+    rows.push({t: b.placed || b.t, html: `<div class="row"><div class="ico">${b.double ? "🎲" : SPORT[b.sport] || "•"}</div>
+      <div class="main"><div class="t1">${esc(b.match)}${tags(b)}</div>
         <div class="t2">${esc(b.market)} @ ${odds(b.odds)} · ${thb(b.stake_thb)}</div></div>
       <div class="side"><div class="v num ${b.profit_thb > 0 ? "pos" : b.profit_thb < 0 ? "neg" : ""}">${b.profit_thb != null ? thb(b.profit_thb, true) : fmtClock(b.placed || b.t)}</div>
         <div class="s"><span class="badge ${c}">${esc(w)}</span></div></div></div>`});
@@ -372,8 +404,8 @@ function betRows(d) {
   for (const b of d.bets) {
     if (b.status === "placed" && seen.has(b.key)) continue;
     const [c, w] = b.status === "placed" ? ["", "Placed"] : STATUS[b.status] || ["", b.status];
-    rows.push({t: b.created, html: `<div class="row"><div class="ico">•</div>
-      <div class="main"><div class="t1">${esc(b.match)}${b.top ? '<span class="tag top">TOP</span>' : ""}</div>
+    rows.push({t: b.created, html: `<div class="row"><div class="ico">${b.double ? "🎲" : "•"}</div>
+      <div class="main"><div class="t1">${esc(b.match)}${tags(b)}</div>
         <div class="t2">${esc(b.market)}${b.odds ? ` @ ${odds(b.odds)}` : ""}${b.stake ? ` · ${thb(b.stake)}` : ""}</div></div>
       <div class="side"><div class="v num mut">${fmtClock(b.created)}</div><div class="s"><span class="badge ${c}">${esc(w)}</span></div></div></div>`});
   }
@@ -387,7 +419,7 @@ function render() {
   topBar(d); money();
   $("alerts").innerHTML = d.alerts.map(a => `<div class="alert">${esc(a)}</div>`).join("");
   $("now").innerHTML = nowCard(d);
-  $("up-count").textContent = upcoming(d).length || "";
+  $("up-count").textContent = upcoming(d).length + upDoubles(d).length || "";
   $("cards").innerHTML = cardRows(d);
   $("bets").innerHTML = betRows(d);
   $("health").innerHTML = d.health.map(h => `<span><i class="${esc(h.colour)}"></i>${esc(h.name[0].toUpperCase() + h.name.slice(1))} · ${esc(h.text)}</span>`).join("");
